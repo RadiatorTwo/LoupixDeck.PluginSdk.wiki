@@ -28,21 +28,22 @@ rather than appearing as a generic host error.
 ### Example
 
 ```csharp
-internal sealed class StartRecordingCommand(Func<IPluginHost> host) : IPluginCommand
+internal sealed class HelloCommand : IPluginCommand
 {
     public CommandDescriptor Descriptor { get; } = new()
     {
-        CommandName = "Obs.StartRecording",
-        DisplayName = "Start recording",
-        Group       = "OBS"
+        CommandName = "Hello.SayHello",
+        DisplayName = "Say hello",
+        Group       = "Hello"
     };
 
     public ButtonTargets SupportedTargets => ButtonTargets.TouchButton | ButtonTargets.SimpleButton;
 
-    public async Task Execute(CommandContext ctx)
+    public Task Execute(CommandContext ctx)
     {
-        try { await ObsClient.StartRecordingAsync(); }
-        catch (Exception ex) { ctx.Host.Logger.Error("StartRecording failed", ex); }
+        try { ctx.Host.Logger.Info($"Hello from {ctx.Target}!"); }
+        catch (Exception ex) { ctx.Host.Logger.Error("SayHello failed", ex); }
+        return Task.CompletedTask;
     }
 }
 ```
