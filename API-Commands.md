@@ -76,29 +76,21 @@ redraw without waiting for the next poll, call
 ### Example
 
 ```csharp
-internal sealed class CpuTempCommand(Func<IPluginHost> hostAccessor) : IDisplayCommand
+internal sealed class HelloDisplayCommand : IDisplayCommand
 {
-    private volatile int _lastTempC;
-
     public CommandDescriptor Descriptor { get; } = new()
     {
-        CommandName = "Sensors.CpuTemp",
-        DisplayName = "CPU temperature",
-        Group       = "Sensors"
+        CommandName = "Hello.Display",
+        DisplayName = "Hello display",
+        Group       = "Hello"
     };
 
     public ButtonTargets SupportedTargets => ButtonTargets.TouchButton;
-    public TimeSpan      UpdateInterval   => TimeSpan.FromSeconds(2);
+    public TimeSpan      UpdateInterval   => TimeSpan.FromSeconds(1);
 
-    public string GetText(CommandContext ctx) => $"{_lastTempC}°C";
+    public string GetText(CommandContext ctx) => $"Hello {DateTime.Now:HH:mm:ss}";
 
     public Task Execute(CommandContext ctx) => Task.CompletedTask; // tap = no-op
-
-    public void OnSensorTick(int tempC)
-    {
-        _lastTempC = tempC;
-        hostAccessor().RequestButtonRefresh(Descriptor.CommandName);
-    }
 }
 ```
 
