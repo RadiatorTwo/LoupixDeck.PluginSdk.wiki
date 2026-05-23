@@ -157,12 +157,13 @@ The output lands in `bin/Release/net9.0/` and contains both `MyPlugin.dll` and
 
 ## 6. Install into LoupixDeck
 
-Create a folder named after `Metadata.Id` inside the host's plugin directory
-(see [Debugging](Debugging) for the exact path on each OS) and copy your DLL
-**and** `plugin.json` into it:
+Create a folder named after `Metadata.Id` inside the host's `plugins\`
+directory (located **next to the LoupixDeck executable** — see
+[Debugging](Debugging) for details) and copy your DLL **and** `plugin.json`
+into it:
 
 ```
-%AppData%\LoupixDeck\plugins\hello\
+<LoupixDeck install dir>\plugins\hello\
 ├── MyPlugin.dll
 └── plugin.json
 ```

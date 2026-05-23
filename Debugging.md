@@ -8,29 +8,28 @@ first.
 
 ## Where the host looks for plugins
 
-The host scans a per-user plugin root and loads every plugin folder it finds
-inside. The exact path is owned by the LoupixDeck core (not the SDK); the
-default conventions are:
+The plugin root is a `plugins\` folder **next to the LoupixDeck executable** —
+the host resolves it as `AppContext.BaseDirectory\plugins\`, regardless of OS.
+There is no per-user app-data location.
 
-| OS | Default plugin root |
-|---|---|
-| Windows | `%AppData%\LoupixDeck\plugins\` |
-| Linux | `$XDG_CONFIG_HOME/LoupixDeck/plugins/` (falls back to `~/.config/LoupixDeck/plugins/`) |
-| macOS | `~/Library/Application Support/LoupixDeck/plugins/` |
-
-If your install diverges from these defaults, check the LoupixDeck core
-README — the SDK does not encode the path.
-
-Each plugin lives in its own subfolder named after `PluginMetadata.Id`:
+A typical install on Windows therefore looks like:
 
 ```
-%AppData%\LoupixDeck\plugins\
-└── myplugin\
-    ├── plugin.json            ← required manifest (read before the DLL)
-    ├── MyPlugin.dll
-    ├── (runtime deps)
-    └── settings.json          ← created by the host on first save
+C:\Program Files\LoupixDeck\
+├── LoupixDeck.exe
+├── (host assemblies)
+└── plugins\
+    └── myplugin\               ← matches PluginMetadata.Id
+        ├── plugin.json         ← required manifest (read before the DLL)
+        ├── MyPlugin.dll
+        ├── (runtime deps)
+        └── settings.json       ← created by the host on first save
 ```
+
+The host scans every immediate subfolder of `plugins\` for a `plugin.json`.
+If the install directory is not writable for your user (a typical
+`Program Files` install is not), either run LoupixDeck from a writable
+location during development or grant write access to the `plugins\` folder.
 
 ## The inner loop
 
@@ -52,12 +51,18 @@ Each plugin lives in its own subfolder named after `PluginMetadata.Id`:
 ### Post-build copy
 
 Add this to your plugin `.csproj` so every build lands in the host's plugin
-folder. Adjust the path to your OS / install.
+folder. Point `LoupixDeckDir` at *your* LoupixDeck install — the host
+resolves its plugin root as `<install dir>\plugins\`.
 
 ```xml
+<PropertyGroup>
+  <!-- Path to the folder that contains LoupixDeck.exe -->
+  <LoupixDeckDir>C:\Program Files\LoupixDeck</LoupixDeckDir>
+</PropertyGroup>
+
 <Target Name="CopyToPluginFolder" AfterTargets="Build">
   <PropertyGroup>
-    <PluginInstallDir>$(AppData)\LoupixDeck\plugins\$(AssemblyName.ToLower())</PluginInstallDir>
+    <PluginInstallDir>$(LoupixDeckDir)\plugins\$(AssemblyName.ToLower())</PluginInstallDir>
   </PropertyGroup>
   <MakeDir Directories="$(PluginInstallDir)" />
   <ItemGroup>

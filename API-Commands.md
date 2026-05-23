@@ -16,9 +16,17 @@ public interface IPluginCommand
 }
 ```
 
-A single user-assignable action. The host calls `Execute` on the UI thread's
-synchronization context — long work must run asynchronously (return the `Task`,
-do not `.Wait()`).
+A single user-assignable action. The host runs commands on a background worker
+queue — `Execute` is invoked on a thread-pool thread, not on the UI thread.
+Two consequences:
+
+- Do **not** touch UI objects directly from `Execute`. If you need to interact
+  with anything Avalonia-owned, marshal back through the host (e.g. by raising
+  an event the host listens on, or by calling `Dispatcher.UIThread.Post` in
+  code you own).
+- Do **not** `.Wait()` or `.Result` on the returned `Task`. Block the worker
+  and you stall every following command in the queue — return the `Task` and
+  let the host await it.
 
 Exceptions thrown by `Execute` are caught and logged by the host but do **not**
 unload the plugin. Wrap risky calls in `try/catch` and call
