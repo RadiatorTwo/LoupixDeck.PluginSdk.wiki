@@ -12,6 +12,7 @@ interfaces, and a few value types. Everything lives in the
 | `PluginMetadata` | [LoupixPlugin](API-LoupixPlugin#pluginmetadata) | Identity, versioning, author, icon. |
 | `IPluginCommand` | [Commands](API-Commands#ipluginCommand) | A single user-assignable action. |
 | `CommandDescriptor` | [Commands](API-Commands#commanddescriptor) | Declarative command metadata (name, group, parameters). |
+| `CommandParameter` | [Commands](API-Commands#commanddescriptor) | One positional parameter on a `CommandDescriptor` — name + CLR type. |
 | `CommandContext` | [Commands](API-Commands#commandcontext) | Execution context (parameters, target, device, host). |
 | `ButtonTargets` | [Commands](API-Commands#buttontargets) | Flags enum filtering which button types accept the command. |
 | `SdkInfo` | here | Static `Version` — always assign to `PluginMetadata.SdkVersion`. |
