@@ -109,22 +109,62 @@ A few rules baked into this sample:
   user button configurations. Treat it as a public API — renaming it later
   breaks every config that referenced it.
 
-## 4. Build
+## 4. Add the plugin manifest
+
+Next to the `.csproj`, create a `plugin.json`. The host reads this file **before**
+loading the assembly to determine the plugin's identity, SDK compatibility and
+which DLL to load:
+
+```json
+{
+  "id": "hello",
+  "name": "Hello Plugin",
+  "version": "1.0.0",
+  "sdkVersion": "1.2",
+  "entryAssembly": "MyPlugin.dll",
+  "platform": "Windows"
+}
+```
+
+| Field | Purpose |
+|---|---|
+| `id` | Stable plugin identifier. Must match the folder name under the host's plugin root and the `Metadata.Id` in your `LoupixPlugin` subclass. |
+| `name` | Display name shown in the host UI. |
+| `version` | Your plugin's version. Keep in sync with `PluginMetadata.Version`. |
+| `sdkVersion` | SDK contract version you compiled against. The host enforces a **major-version match** (a host on SDK 2.x refuses a plugin built against 1.x). |
+| `entryAssembly` | File name of the DLL containing your `LoupixPlugin` subclass. |
+| `platform` | Target OS: `Windows`, `Linux`, `macOS`, or `All` for cross-platform plugins. |
+
+Make sure the manifest is copied to the build output by adding the following to
+your `.csproj`:
+
+```xml
+<ItemGroup>
+  <None Update="plugin.json">
+    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+  </None>
+</ItemGroup>
+```
+
+## 5. Build
 
 ```powershell
 dotnet build -c Release
 ```
 
-The output lands in `bin/Release/net9.0/MyPlugin.dll`.
+The output lands in `bin/Release/net9.0/` and contains both `MyPlugin.dll` and
+`plugin.json`.
 
-## 5. Install into LoupixDeck
+## 6. Install into LoupixDeck
 
 Create a folder named after `Metadata.Id` inside the host's plugin directory
 (see [Debugging](Debugging) for the exact path on each OS) and copy your DLL
-into it:
+**and** `plugin.json` into it:
 
 ```
-%AppData%\LoupixDeck\plugins\hello\MyPlugin.dll
+%AppData%\LoupixDeck\plugins\hello\
+├── MyPlugin.dll
+└── plugin.json
 ```
 
 Start LoupixDeck. Open the command-selection menu on any button — the
