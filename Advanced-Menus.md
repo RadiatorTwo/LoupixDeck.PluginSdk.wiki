@@ -18,9 +18,11 @@ Implemented on the same class as your `LoupixPlugin` subclass (or any class
 the plugin returns — the host detects the capability via `is IMenuContributor`).
 The host calls it when building the menu for a specific button type.
 
-**Implementations must be resilient.** The host applies a timeout and treats
-failures as an empty contribution so a slow or offline integration cannot block
-the UI. Catch your own exceptions and log them.
+**Implementations must be resilient.** The host applies a **5-second timeout**
+per contributor and treats timeouts or thrown exceptions as an empty
+contribution, so a slow or offline integration cannot block the UI. Catch your
+own exceptions and log them, and budget any external calls (HTTP, IPC) to
+finish well inside the 5 s window.
 
 ## MenuNode
 
