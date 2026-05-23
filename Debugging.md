@@ -26,6 +26,7 @@ Each plugin lives in its own subfolder named after `PluginMetadata.Id`:
 ```
 %AppData%\LoupixDeck\plugins\
 └── myplugin\
+    ├── plugin.json            ← required manifest (read before the DLL)
     ├── MyPlugin.dll
     ├── (runtime deps)
     └── settings.json          ← created by the host on first save
