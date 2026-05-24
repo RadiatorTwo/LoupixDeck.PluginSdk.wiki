@@ -55,7 +55,8 @@ public enum PluginSettingKind
     Text,      // string
     Password,  // string (masked editor)
     Number,    // JSON integer — read with Get<long>
-    Toggle     // bool
+    Toggle,    // bool
+    Heading    // display-only section header, no stored value
 }
 ```
 
@@ -65,6 +66,12 @@ public enum PluginSettingKind
 | `Password` | Masked text box | `string` | `Get<string>(key)` |
 | `Number` | Numeric editor (integer) | JSON integer | `Get<long>(key)` |
 | `Toggle` | On/off switch | `bool` | `Get<bool>(key)` |
+| `Heading` | Bold section label (display only) | – | – |
+
+`Heading` is useful when you build a dynamic schema and want to group fields
+visually. The descriptor's `Label` is rendered as the heading, the optional
+`Description` as a subtitle. `Key` is ignored for storage but must be unique
+within the schema; `DefaultValue` is ignored.
 
 ## PluginSettingAction
 
