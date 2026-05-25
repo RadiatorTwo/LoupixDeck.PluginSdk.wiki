@@ -17,3 +17,6 @@
 **Operations**
 - [Packaging & distribution](Packaging-and-Distribution)
 - [Debugging](Debugging)
+
+**Release notes**
+- [Changelog](Changelog)
