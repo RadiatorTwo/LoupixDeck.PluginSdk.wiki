@@ -31,6 +31,8 @@ interfaces, and a few value types. Everything lives in the
 | Type | Page | Purpose |
 |---|---|---|
 | `IDisplayCommand` | [Commands](API-Commands#idisplaycommand) | A command that also renders dynamic text on a touch button. |
+| `IAdjustmentCommand` | [Commands](API-Commands#iadjustmentcommand) | A rotary-encoder value adjustment (turn = `ApplyAdjustment`, press = `ApplyReset`). Forward-compatible. |
+| `IDisplayImageCommand` | [Commands](API-Commands#idisplayimagecommand) | A command that renders a dynamic PNG image on a touch button. Forward-compatible. |
 | `IMenuContributor` | [Dynamic Menus](Advanced-Menus) | Contributes dynamically built submenu entries. |
 | `MenuNode` | [Dynamic Menus](Advanced-Menus#menunode) | Folder or leaf node in a dynamic submenu. |
 | `IFolderProvider` | [Folder Navigation](Advanced-Folders#ifolderprovider) | Supplies a folder view on the touch screen. |
@@ -49,7 +51,7 @@ interfaces, and a few value types. Everything lives in the
 ```csharp
 public static class SdkInfo
 {
-    public static readonly Version Version = new(1, 2, 0);
+    public static readonly Version Version = new(1, 4, 0);
 }
 ```
 

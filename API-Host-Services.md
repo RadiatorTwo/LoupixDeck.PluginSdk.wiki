@@ -16,6 +16,10 @@ public interface IPluginHost
     void RequestButtonRefresh(string commandName);
     void ExecuteCommand(string command);
     void OpenFolder(IFolderProvider provider);
+
+    bool OpenBrowser(string url);
+    void OverlayTouchText(int slot, string text, TimeSpan duration);
+    int  GetTouchSlotForRotary(int rotaryIndex);
 }
 ```
 
@@ -27,10 +31,35 @@ public interface IPluginHost
 | `RequestButtonRefresh(commandName)` | Asks the host to re-render every touch button bound to `commandName`. Use after data backing an `IDisplayCommand` changes via push so the user sees the new value immediately instead of at the next poll tick. |
 | `ExecuteCommand(command)` | Runs a command string through the host's command pipeline (`Plugin.Command(arg1,arg2)` syntax). Enables chaining across plugin boundaries — e.g. an action that triggers another plugin's command. |
 | `OpenFolder(provider)` | Pushes a [folder navigation view](Advanced-Folders) onto the touch screen. The host calls `provider.OnEnter()` and starts rendering from `provider.BuildEntries()`. |
+| `OpenBrowser(url)` | Opens `url` in the user's default browser. Returns `true` when the launch was dispatched. The host abstracts OS specifics (Windows: shell-execute, Linux: `xdg-open`) so OAuth and similar flows don't need per-plugin platform branches. |
+| `OverlayTouchText(slot, text, duration)` | Temporarily paints `text` on the touch slot at `slot`, restoring the slot's normal content after `duration`. A later call on the same slot supersedes any pending restore — use it for transient feedback like a volume change or playback skip without dedicating a button. Fires and forgets; the host does the timing. |
+| `GetTouchSlotForRotary(rotaryIndex)` | Returns the touch slot that visually sits next to the rotary encoder at `rotaryIndex`, or `-1` if the active device has no such neighbour. Pair with `OverlayTouchText` to flash a value (e.g. `"75 %"`) on the slot adjacent to the rotary that fired the command, without hard-coding per-device geometry. |
 
 Keep the `IPluginHost` you received in `Initialize` for the plugin's lifetime —
 do not try to access host services from a static field or before `Initialize`
 runs.
+
+### Flashing a value on the rotary's neighbour slot
+
+The combination of [`CommandContext.SourceIndex`](API-Commands#commandcontext),
+`GetTouchSlotForRotary`, and `OverlayTouchText` is the canonical way to show
+transient feedback (volume, brightness, zoom level) next to the rotary the user
+just turned, without dedicating a touch button to it:
+
+```csharp
+public Task Execute(CommandContext ctx)
+{
+    var newValue = AdjustValue(ctx);
+
+    if (ctx.SourceIndex is int rotaryIdx)
+    {
+        var slot = ctx.Host.GetTouchSlotForRotary(rotaryIdx);
+        if (slot >= 0)
+            ctx.Host.OverlayTouchText(slot, $"{newValue} %", TimeSpan.FromSeconds(1.5));
+    }
+    return Task.CompletedTask;
+}
+```
 
 ## IPluginLogger
 
@@ -57,11 +86,12 @@ trace.
 ```csharp
 public interface IPluginSettings
 {
-    T?   Get<T>(string key, T? defaultValue = default);
-    void Set<T>(string key, T value);
-    bool Contains(string key);
-    void Remove(string key);
-    void Save();
+    T?                  Get<T>(string key, T? defaultValue = default);
+    void                Set<T>(string key, T value);
+    bool                Contains(string key);
+    void                Remove(string key);
+    IEnumerable<string> Keys { get; }
+    void                Save();
 }
 ```
 
@@ -74,6 +104,15 @@ Plugins never write into the core's `config.json`.
   cannot be deserialized to `T`.
 - JSON numeric values come back as `long` / `double` — read `PluginSettingKind.Number`
   values with `Get<long>("key")`.
+- `Keys` enumerates every key currently present, in undefined order. Use it to
+  discover prefixed entries the schema doesn't list — e.g. aliases stored as
+  `alias:<id>`, per-account tokens stored as `token:<account>` — and iterate
+  without hard-coding the suffixes:
+
+  ```csharp
+  foreach (var key in host.Settings.Keys.Where(k => k.StartsWith("alias:")))
+      RegisterAlias(key["alias:".Length..], host.Settings.Get<string>(key)!);
+  ```
 
 ### Example
 
