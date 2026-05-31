@@ -4,6 +4,27 @@ Release notes for `LoupixDeck.PluginSdk`. The version surfaced at runtime is
 [`SdkInfo.Version`](API-Reference#sdkinfo); the host enforces a major-version
 match against the value declared in `plugin.json` (`sdkVersion`).
 
+## 1.6.0
+
+Full-device takeover: a plugin can now seize the entire device for a HUD,
+overlay, screensaver, or video, and pick how the host pushes frames to it.
+(Version 1.5.0 was skipped — there is no 1.5.0 release.)
+
+**New contracts**
+
+| Type | Purpose |
+| --- | --- |
+| [`IExclusiveModeProvider`](Advanced-Exclusive-Mode#iexclusivemodeprovider) | Plugin-supplied controller for the global exclusive mode. While active, the host suppresses page mappings, freezes folder navigation, and routes every hardware input to the provider. `RenderMode` and `SingleTileSlot` are default-implemented, so the contract is forward-compatible. |
+| [`ExclusiveRenderMode`](Advanced-Exclusive-Mode#exclusiverendermode) | How the host pushes a provider's frames: `FullScreen` (default — one composited blit + `DRAW`), `Grid`, `DirtyTiles` (only changed tiles), `SingleTile`. The lever for higher frame rates. |
+
+**[`IPluginHost`](API-Host-Services#ipluginhost) additions**
+
+| Member | Purpose |
+| --- | --- |
+| `bool RequestExclusiveMode(IExclusiveModeProvider provider)` | Hands the active device to `provider`. Returns `false` if another provider already owns it (no stealing); on success the host calls `provider.OnEnter()` before returning `true`. |
+| `void ReleaseExclusiveMode(IExclusiveModeProvider provider)` | Releases exclusive mode. No-op unless `provider` is the current owner; on a match the host calls `provider.OnExit()` and restores the normal page. |
+| `bool IsInExclusiveMode { get; }` | `true` while any provider currently owns the active device. |
+
 ## 1.4.0
 
 Host surface for browser launches and transient touch feedback, plus two

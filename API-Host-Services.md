@@ -20,6 +20,10 @@ public interface IPluginHost
     bool OpenBrowser(string url);
     void OverlayTouchText(int slot, string text, TimeSpan duration);
     int  GetTouchSlotForRotary(int rotaryIndex);
+
+    bool RequestExclusiveMode(IExclusiveModeProvider provider);
+    void ReleaseExclusiveMode(IExclusiveModeProvider provider);
+    bool IsInExclusiveMode { get; }
 }
 ```
 
@@ -34,6 +38,9 @@ public interface IPluginHost
 | `OpenBrowser(url)` | Opens `url` in the user's default browser. Returns `true` when the launch was dispatched. The host abstracts OS specifics (Windows: shell-execute, Linux: `xdg-open`) so OAuth and similar flows don't need per-plugin platform branches. |
 | `OverlayTouchText(slot, text, duration)` | Temporarily paints `text` on the touch slot at `slot`, restoring the slot's normal content after `duration`. A later call on the same slot supersedes any pending restore — use it for transient feedback like a volume change or playback skip without dedicating a button. Fires and forgets; the host does the timing. |
 | `GetTouchSlotForRotary(rotaryIndex)` | Returns the touch slot that visually sits next to the rotary encoder at `rotaryIndex`, or `-1` if the active device has no such neighbour. Pair with `OverlayTouchText` to flash a value (e.g. `"75 %"`) on the slot adjacent to the rotary that fired the command, without hard-coding per-device geometry. |
+| `RequestExclusiveMode(provider)` | Asks the host to hand the active device to `provider` for a [full-device takeover](Advanced-Exclusive-Mode). Returns `false` if another provider already owns the device (the host never steals); on success it calls `provider.OnEnter()` before returning `true`. |
+| `ReleaseExclusiveMode(provider)` | Releases exclusive mode. A no-op unless `provider` is the current owner; on a match the host calls `provider.OnExit()` and restores the normal page. |
+| `IsInExclusiveMode` | `true` while *any* provider currently owns the active device. |
 
 Keep the `IPluginHost` you received in `Initialize` for the plugin's lifetime —
 do not try to access host services from a static field or before `Initialize`
