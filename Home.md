@@ -7,7 +7,7 @@ value types the host and the plugin share. A plugin is a single .NET class
 library that references this SDK, ships as a folder under the host's plugin
 directory, and is loaded dynamically at startup.
 
-- **Current SDK version:** 1.6.0
+- **Current SDK version:** 1.11.0
 - **Target framework:** `net9.0`
 - **Package:** `LoupixDeck.PluginSdk` (NuGet)
 - **License:** MIT
@@ -17,11 +17,13 @@ directory, and is loaded dynamically at startup.
 - [Getting Started](Getting-Started) — build your first plugin in ten minutes
 - [API Reference](API-Reference) — index of every public type
   - [LoupixPlugin](API-LoupixPlugin) — the plugin entry point
-  - [Commands](API-Commands) — `IPluginCommand`, `IDisplayCommand`, descriptors, context
+  - [Commands](API-Commands) — `IPluginCommand`, `IDisplayCommand`, `IDisplayImageCommand`, descriptors, context
   - [Host Services](API-Host-Services) — `IPluginHost`, logging, settings, device info
+  - [Rendering](API-Rendering) — `IRenderCanvas`, `PluginColor`, `SymbolStyle`
 - Advanced
   - [Dynamic Menus](Advanced-Menus) — `IMenuContributor`, `MenuNode`
   - [Folder Navigation](Advanced-Folders) — `IFolderProvider`, `FolderEntry`, rotary overrides
+  - [Side Strips](Advanced-Side-Strips) — `ISideStripProvider`, segment rendering, Razer side displays
   - [Exclusive Mode](Advanced-Exclusive-Mode) — `IExclusiveModeProvider`, `ExclusiveRenderMode`, HUD/screensaver takeovers
   - [Settings Page](Advanced-Settings-Page) — `IPluginSettingsPage`, schema, actions
 - Operations
@@ -41,6 +43,7 @@ host startup
    ├─ new MyPlugin()
    ├─ plugin.Initialize(host)            ← host hands over IPluginHost
    ├─ plugin.GetCommands()               ← commands registered
+   ├─ plugin.GetSideStripProviders()     ← side-strip renderers registered (optional)
    │
    ├─ … runtime: user invokes commands, host calls IPluginCommand.Execute(ctx)
    │

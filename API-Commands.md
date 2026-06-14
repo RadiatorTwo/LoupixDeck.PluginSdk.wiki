@@ -175,37 +175,37 @@ internal sealed class VolumeAdjustment : IAdjustmentCommand
 public interface IDisplayImageCommand : IPluginCommand
 {
     TimeSpan UpdateInterval { get; }
-    byte[]?  GetImage(CommandContext ctx);
-    string?  GetText (CommandContext ctx);
+    bool     RenderImage(CommandContext ctx, IRenderCanvas canvas);
 }
 ```
 
-Renders a dynamic image (PNG bytes) onto a touch button, optionally with an
-overlay text. Use it for album art, camera thumbnails, scene previews — any
-visual that changes at runtime.
+Draws a dynamic touch-button image onto a host-provided
+[`IRenderCanvas`](API-Rendering) (90×90), using the host's primitives so its
+text and symbols stay visually consistent with the core. Use it for album art,
+camera thumbnails, scene previews, gauges — any visual that changes at runtime.
+Composite a fully custom bitmap with [`canvas.DrawImage(bytes, …)`](API-Rendering#images).
 
-- Set `SupportedTargets` to `ButtonTargets.TouchButton`.
-- `UpdateInterval` is the polling cadence the host uses to call `GetImage`.
-- `GetImage` must be **fast and synchronous** — it runs on a polling timer.
+- Set `SupportedTargets` to `ButtonTargets.TouchButton` — only touch buttons
+  render images.
+- `UpdateInterval` is the polling cadence the host uses to call `RenderImage`.
+- `RenderImage` must be **fast and synchronous** — it runs on a polling timer.
   Do any decoding/network work asynchronously (kick it off from
-  `LoupixPlugin.Initialize` or an event handler) and cache the result; return
-  the cached PNG bytes here, or `null` to fall back to the button's default
-  icon.
-- `GetText` provides an optional caption drawn beneath the image, or `null` for
-  image-only rendering.
+  `LoupixPlugin.Initialize` or an event handler) and cache the result; draw from
+  the cache here. Return `true` when you drew, or `false` to leave the button
+  unchanged (e.g. no data yet).
+- For an immediate redraw outside the poll cadence, call
+  `host.RequestButtonRefresh(Descriptor.CommandName)`.
 
-> **Forward-compatible contract.** Host-side wiring for `IDisplayImageCommand`
-> is added alongside the first plugin that needs it. Until then plugins may
-> declare the interface, but only the text path of [`IDisplayCommand`](#idisplaycommand)
-> is guaranteed to render. Implementing `IDisplayImageCommand` is safe — it
-> simply remains dormant until the host enables it.
+> This command's output is owned by the host: it materializes as a managed layer
+> on the touch button and is swept when the command is removed. The user can move,
+> scale and reorder the layer in the button editor, but not edit its content.
 
 ### Example
 
 ```csharp
 internal sealed class NowPlayingArt : IDisplayImageCommand
 {
-    private byte[]? _cachedArt;
+    private byte[]? _cachedArt;       // updated by the async data path; same array reused per frame
     private string  _caption = "";
 
     public CommandDescriptor Descriptor { get; } = new()
@@ -218,8 +218,15 @@ internal sealed class NowPlayingArt : IDisplayImageCommand
     public ButtonTargets SupportedTargets => ButtonTargets.TouchButton;
     public TimeSpan      UpdateInterval   => TimeSpan.FromSeconds(2);
 
-    public byte[]? GetImage(CommandContext ctx) => _cachedArt;
-    public string? GetText (CommandContext ctx) => _caption;
+    public bool RenderImage(CommandContext ctx, IRenderCanvas canvas)
+    {
+        if (_cachedArt is null) return false;                 // no data → leave button unchanged
+        canvas.DrawImage(_cachedArt, 0, 0, canvas.Width, canvas.Height);
+        if (_caption.Length > 0)
+            canvas.DrawText(_caption, 0, canvas.Height - 20, canvas.Width, 20,
+                PluginColor.White, fontSize: 12f, centered: true, outlined: true, outlineColor: PluginColor.Black);
+        return true;
+    }
 
     public Task Execute(CommandContext ctx) => Task.CompletedTask;
 

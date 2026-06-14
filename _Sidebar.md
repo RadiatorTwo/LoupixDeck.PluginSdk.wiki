@@ -8,10 +8,12 @@
 - [LoupixPlugin](API-LoupixPlugin)
 - [Commands](API-Commands)
 - [Host services](API-Host-Services)
+- [Rendering](API-Rendering)
 
 **Advanced**
 - [Dynamic menus](Advanced-Menus)
 - [Folder navigation](Advanced-Folders)
+- [Side strips](Advanced-Side-Strips)
 - [Exclusive mode](Advanced-Exclusive-Mode)
 - [Settings page](Advanced-Settings-Page)
 

@@ -4,6 +4,56 @@ Release notes for `LoupixDeck.PluginSdk`. The version surfaced at runtime is
 [`SdkInfo.Version`](API-Reference#sdkinfo); the host enforces a major-version
 match against the value declared in `plugin.json` (`sdkVersion`).
 
+## 1.11.0
+
+Canvas-based rendering. Plugin render paths no longer return PNG bytes — the host
+hands the plugin an [`IRenderCanvas`](API-Rendering) it draws onto with the host's
+own primitives, so plugin text and symbols match the core font and symbol library.
+`DrawImage(bytes)` remains as the full-custom escape hatch. (Versions 1.9.0 and
+1.10.0 were development steps folded into this release.)
+
+**New contracts**
+
+| Type | Purpose |
+| --- | --- |
+| [`IRenderCanvas`](API-Rendering) | The drawing surface: `Clear`; rectangles, rounded rectangles, circles, ellipses, arcs, lines; `DrawText` (centered or `TextHAlign`/`TextVAlign`) + `MeasureText`; `DrawSymbol` (tint or `SymbolStyle`); `DrawImage` (aspect-fit, + opacity/tint overload with same-array decode caching); a `PushTransform`/`PopTransform`/`Translate`/`Rotate`/`Scale` stack. |
+| [`SymbolStyle`](API-Rendering#symbolstyle) | Outline / drop-shadow / linear-gradient / rotation styling for the `DrawSymbol` overload. |
+| [`TextHAlign`](API-Rendering#texthalign--textvalign) / `TextVAlign` | Independent horizontal/vertical text alignment for the box `DrawText` overload. |
+
+**Changed contracts (rebuild required)**
+
+| Member | Change |
+| --- | --- |
+| [`IDisplayImageCommand`](API-Commands#idisplayimagecommand) | `byte[]? GetImage(ctx)` + `string? GetText(ctx)` replaced by `bool RenderImage(CommandContext ctx, IRenderCanvas canvas)`. The command's output is now a live, host-owned touch-button layer (movable/scalable in the editor, content read-only). |
+| [`ISideStripSession.RenderStrip`](Advanced-Side-Strips#isidestripsession) | `byte[]? RenderStrip()` → `bool RenderStrip(IRenderCanvas canvas)`. |
+| [`ISegmentStripSession.RenderSegment`](Advanced-Side-Strips#segment-override-segmented-mode) | `byte[]? RenderSegment(int)` → `bool RenderSegment(int rotaryIndex, IRenderCanvas canvas)`. |
+
+[`PluginColor`](API-Rendering#plugincolor) gained `Transparent`. The assembly's
+`Major` is unchanged, so non-rendering plugins keep loading; only a plugin that
+implements one of the three changed render members must rebuild against 1.11.0.
+
+## 1.8.0
+
+Side strips. A plugin can render and own a Razer Stream Controller side display
+strip (or a single dial segment of one) while the rest of the device keeps
+working. See [Side Strips](Advanced-Side-Strips). (Version 1.7.0 was skipped.)
+
+**New contracts**
+
+| Type | Purpose |
+| --- | --- |
+| [`ISideStripProvider`](Advanced-Side-Strips#isidestripprovider) | Discoverable, stateless renderer + session factory bound to a strip in plugin-override mode. `Id` (persisted, orphan-safe) + `Title` + `CreateSession`. |
+| [`ISideStripSession`](Advanced-Side-Strips#isidestripsession) | One live per-side attachment: `RenderStrip`, `StripChanged`, `OnStripTapped`, `OnStripSwiped`; `IDisposable`. |
+| [`ISegmentStripProvider`](Advanced-Side-Strips#segment-override-segmented-mode) / `ISegmentStripSession` | Render an individual dial's strip segment in the host's segmented mode (`RenderSegment`); the rest stay host-rendered. |
+| [`SideStripContext`](Advanced-Side-Strips#sidestripcontext) / `SideStripRotary` | Strip geometry (`Side`/`Width`/`Height`), the adjacent dials' labels + bound commands, and `RequestNextPage`/`RequestPreviousPage` callbacks. |
+| `StripSide` / `StripSwipeDirection` | Which strip a session drives (`Left`/`Right`); vertical swipe direction (`Up`/`Down`). |
+
+**[`LoupixPlugin`](API-LoupixPlugin) additions**
+
+| Member | Purpose |
+| --- | --- |
+| `virtual IEnumerable<ISideStripProvider> GetSideStripProviders()` | Returns the plugin's side-strip providers; collected after `Initialize` alongside `GetCommands`. Defaults to none. |
+
 ## 1.6.0
 
 Full-device takeover: a plugin can now seize the entire device for a HUD,

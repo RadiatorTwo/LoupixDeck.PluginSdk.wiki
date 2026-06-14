@@ -32,7 +32,15 @@ interfaces, and a few value types. Everything lives in the
 |---|---|---|
 | `IDisplayCommand` | [Commands](API-Commands#idisplaycommand) | A command that also renders dynamic text on a touch button. |
 | `IAdjustmentCommand` | [Commands](API-Commands#iadjustmentcommand) | A rotary-encoder value adjustment (turn = `ApplyAdjustment`, press = `ApplyReset`). Forward-compatible. |
-| `IDisplayImageCommand` | [Commands](API-Commands#idisplayimagecommand) | A command that renders a dynamic PNG image on a touch button. Forward-compatible. |
+| `IDisplayImageCommand` | [Commands](API-Commands#idisplayimagecommand) | A command that draws a dynamic touch-button image onto an `IRenderCanvas`. |
+| `IRenderCanvas` | [Rendering](API-Rendering) | Host drawing surface for side strips, segments and touch-button images (shapes, text, symbols, images, transforms). |
+| `PluginColor` | [Rendering](API-Rendering#plugincolor) | UI-framework-agnostic RGBA color. |
+| `SymbolStyle` | [Rendering](API-Rendering#symbolstyle) | Outline/shadow/gradient/rotation styling for `DrawSymbol`. |
+| `TextHAlign` / `TextVAlign` | [Rendering](API-Rendering#texthalign--textvalign) | Independent text alignment for the box `DrawText` overload. |
+| `ISideStripProvider` / `ISideStripSession` | [Side Strips](Advanced-Side-Strips) | Plugin-override renderer + live session for a Razer side display strip. |
+| `ISegmentStripProvider` / `ISegmentStripSession` | [Side Strips](Advanced-Side-Strips#segment-override-segmented-mode) | Per-segment rendering of a single dial's strip cell in segmented mode. |
+| `SideStripContext` / `SideStripRotary` | [Side Strips](Advanced-Side-Strips#sidestripcontext) | Strip geometry, adjacent-dial bindings and paging callbacks handed to a session. |
+| `StripSide` / `StripSwipeDirection` | [Side Strips](Advanced-Side-Strips) | Which strip a session drives; vertical swipe direction. |
 | `IMenuContributor` | [Dynamic Menus](Advanced-Menus) | Contributes dynamically built submenu entries. |
 | `MenuNode` | [Dynamic Menus](Advanced-Menus#menunode) | Folder or leaf node in a dynamic submenu. |
 | `IFolderProvider` | [Folder Navigation](Advanced-Folders#ifolderprovider) | Supplies a folder view on the touch screen. |
@@ -46,14 +54,13 @@ interfaces, and a few value types. Everything lives in the
 | `PluginSettingDescriptor` | [Settings Page](Advanced-Settings-Page#pluginsettingdescriptor) | One editable setting. |
 | `PluginSettingKind` | [Settings Page](Advanced-Settings-Page#pluginsettingkind) | Editor kind enum. |
 | `PluginSettingAction` | [Settings Page](Advanced-Settings-Page#pluginsettingaction) | Action button on the settings form. |
-| `PluginColor` | [Folder Navigation](Advanced-Folders#plugincolor) | UI-framework-agnostic RGBA color. |
 
 ## SdkInfo
 
 ```csharp
 public static class SdkInfo
 {
-    public static readonly Version Version = new(1, 6, 0);
+    public static readonly Version Version = new(1, 11, 0);
 }
 ```
 

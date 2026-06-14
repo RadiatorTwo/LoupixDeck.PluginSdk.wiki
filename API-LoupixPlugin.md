@@ -11,6 +11,7 @@ public abstract class LoupixPlugin
     public virtual  void Initialize(IPluginHost host) { }
     public virtual  void Shutdown() { }
     public abstract IEnumerable<IPluginCommand> GetCommands();
+    public virtual  IEnumerable<ISideStripProvider> GetSideStripProviders() => [];
 }
 ```
 
@@ -36,6 +37,13 @@ plugin is then treated as failed and its commands are not registered. Use
 Returns all commands the plugin contributes. Called once per load. Yielding
 zero commands is legal (e.g. a plugin that only contributes settings or a
 folder view).
+
+### `GetSideStripProviders()`
+
+Returns the [side-strip providers](Advanced-Side-Strips) this plugin contributes
+— renderers a user can bind to a Razer side display strip in plugin-override
+mode. Collected after `Initialize`, alongside `GetCommands`. Default returns
+none; override only if your plugin draws side strips.
 
 ### `Shutdown()`
 

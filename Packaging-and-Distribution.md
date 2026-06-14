@@ -16,7 +16,7 @@ One `plugin.json` per plugin folder, sitting next to the entry assembly:
   "id": "myplugin",
   "name": "My Plugin",
   "version": "1.0.0",
-  "sdkVersion": "1.6",
+  "sdkVersion": "1.11",
   "entryAssembly": "MyPlugin.dll",
   "platform": "All"
 }

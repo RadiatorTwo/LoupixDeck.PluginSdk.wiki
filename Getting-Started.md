@@ -38,7 +38,7 @@ next to the `.csproj`:
 Then reference the package:
 
 ```powershell
-dotnet add package LoupixDeck.PluginSdk --version 1.2.*
+dotnet add package LoupixDeck.PluginSdk --version 1.11.*
 ```
 
 > **Important:** Do **not** copy the SDK DLL into your plugin's output folder.
@@ -120,7 +120,7 @@ which DLL to load:
   "id": "hello",
   "name": "Hello Plugin",
   "version": "1.0.0",
-  "sdkVersion": "1.6",
+  "sdkVersion": "1.11",
   "entryAssembly": "MyPlugin.dll",
   "platform": "Windows"
 }
@@ -176,6 +176,8 @@ host log shows the line.
 
 - For text that updates on a button (clock, sensor value, scene name) → see
   [`IDisplayCommand`](API-Commands#idisplaycommand).
+- For a dynamic image/gauge on a button, or drawing a Razer side strip → see
+  [Rendering](API-Rendering) and [Side Strips](Advanced-Side-Strips).
 - For settings UI (API keys, endpoints) → see
   [Settings Page](Advanced-Settings-Page).
 - For dynamic menus listing remote state (OBS scenes, sensors) → see
