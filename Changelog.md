@@ -4,6 +4,28 @@ Release notes for `LoupixDeck.PluginSdk`. The version surfaced at runtime is
 [`SdkInfo.Version`](API-Reference#sdkinfo); the host enforces a major-version
 match against the value declared in `plugin.json` (`sdkVersion`).
 
+## 1.12.0
+
+Animated touch buttons. A command can now drive a touch button from the host's
+central animation scheduler at a target frame rate, instead of the fixed polling
+interval used by [`IDisplayImageCommand`](API-Commands#idisplayimagecommand). The
+plugin draws each frame onto the same [`IRenderCanvas`](API-Rendering) (90×90) and
+tells the host whether anything changed, so unchanged ticks cost no device I/O.
+
+**New contracts (additive — existing plugins unaffected)**
+
+| Type | Purpose |
+| --- | --- |
+| [`IAnimatedDisplayCommand`](API-Commands#ianimateddisplaycommand) | Optional, independent command interface for a genuinely animated touch button. Exposes `TargetFps` and `RenderAnimatedFrame(ctx, canvas, frame)`. A command may implement both this and `IDisplayImageCommand` — the host prefers the animated path. |
+| [`AnimationFrameContext`](API-Commands#ianimateddisplaycommand) | Per-frame timing snapshot: `FrameNumber`, `Elapsed`, `Delta`, `EffectiveFps`. Drive the visual from `Elapsed` so playback stays correct even when the host clamps the rate. |
+| [`AnimationFrameInfo`](API-Commands#ianimateddisplaycommand) | Return value of `RenderAnimatedFrame`. Factory helpers `Skip()` (nothing changed), `Frame(n)` (drew, continue) and `Final(n)` (last frame of a one-shot). The frame number is the host's dirty key for the device push. |
+
+This is a purely additive release: the assembly's `Major` is unchanged and no
+existing member changed, so every 1.x plugin keeps loading and rebuilding is
+optional — only a command that wants animation needs the new interface. (The
+release also fixes an `MSB4044` pack error when the core app is published; that is
+build-tooling only and has no effect on the plugin contract.)
+
 ## 1.11.0
 
 Canvas-based rendering. Plugin render paths no longer return PNG bytes — the host

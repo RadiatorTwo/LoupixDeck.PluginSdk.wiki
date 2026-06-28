@@ -1,8 +1,9 @@
 # Rendering with IRenderCanvas
 
 Several SDK contracts hand the plugin an `IRenderCanvas` instead of asking it for
-raw bytes: [side strips](Advanced-Side-Strips), strip segments, and
-[`IDisplayImageCommand`](API-Commands#idisplayimagecommand). The canvas is the
+raw bytes: [side strips](Advanced-Side-Strips), strip segments,
+[`IDisplayImageCommand`](API-Commands#idisplayimagecommand) and the animated
+[`IAnimatedDisplayCommand`](API-Commands#ianimateddisplaycommand). The canvas is the
 host's own drawing surface — when you draw text or a symbol on it, the host
 renders it with the **same font and symbol library it uses everywhere else**, so
 plugin output stays visually consistent with the core. For anything the

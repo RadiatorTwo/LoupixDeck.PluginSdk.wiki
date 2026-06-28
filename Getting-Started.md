@@ -38,7 +38,7 @@ next to the `.csproj`:
 Then reference the package:
 
 ```powershell
-dotnet add package LoupixDeck.PluginSdk --version 1.11.*
+dotnet add package LoupixDeck.PluginSdk --version 1.12.*
 ```
 
 > **Important:** Do **not** copy the SDK DLL into your plugin's output folder.
@@ -120,7 +120,7 @@ which DLL to load:
   "id": "hello",
   "name": "Hello Plugin",
   "version": "1.0.0",
-  "sdkVersion": "1.11",
+  "sdkVersion": "1.12",
   "entryAssembly": "MyPlugin.dll",
   "platform": "Windows"
 }

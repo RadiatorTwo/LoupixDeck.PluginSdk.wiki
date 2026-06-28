@@ -240,6 +240,131 @@ internal sealed class NowPlayingArt : IDisplayImageCommand
 }
 ```
 
+## IAnimatedDisplayCommand
+
+```csharp
+public interface IAnimatedDisplayCommand : IPluginCommand
+{
+    int TargetFps { get; }
+    AnimationFrameInfo RenderAnimatedFrame(CommandContext ctx, IRenderCanvas canvas, AnimationFrameContext frame);
+}
+```
+
+Draws an **animated** touch-button image onto a host-provided
+[`IRenderCanvas`](API-Rendering) (90×90). Where [`IDisplayImageCommand`](#idisplayimagecommand)
+is repainted on a slow polling timer, this command is driven by the host's
+**central animation scheduler** at a target frame rate — use it for spinners,
+progress sweeps, sprite loops, pulsing indicators, any genuine motion.
+
+- Set `SupportedTargets` to `ButtonTargets.TouchButton` — only touch buttons
+  render images.
+- `RenderAnimatedFrame` is called **off the UI thread**, up to `TargetFps` times
+  a second. It must be **fast and synchronous** — do decoding/network work
+  asynchronously (kick it off from `LoupixPlugin.Initialize` or an event handler)
+  and cache the result; draw from the cache here.
+- Return one of the [`AnimationFrameInfo`](#animationframeinfo) factory results so
+  the host knows whether to push the button to the device this tick.
+
+> **Independent and optional — existing plugins are unaffected.** This is a
+> separate interface, not a change to `IDisplayImageCommand`. A command that only
+> needs a slow periodic redraw should keep implementing `IDisplayImageCommand`;
+> implement this one only for real animation. A command may implement **both** —
+> the host prefers the animated path.
+
+### AnimationFrameContext
+
+```csharp
+public readonly struct AnimationFrameContext
+{
+    public long     FrameNumber  { get; init; }
+    public TimeSpan Elapsed      { get; init; }
+    public TimeSpan Delta        { get; init; }
+    public int      EffectiveFps { get; init; }
+}
+```
+
+The timing snapshot the host hands to each `RenderAnimatedFrame` call.
+
+| Member | Notes |
+|---|---|
+| `FrameNumber` | Zero-based frame counter since the host started ticking this command. |
+| `Elapsed` | Total wall-clock time since ticking started. **Drive your visual from this**, not from a tick count — playback then stays correct even when the host clamps the effective rate below `TargetFps`. |
+| `Delta` | Wall-clock time since the previous frame. |
+| `EffectiveFps` | The rate the host is *actually* ticking at, after clamping `TargetFps` to its global animation FPS limit. |
+
+`TargetFps` is your desired rate; the host clamps it to a global limit, so the
+real rate may be lower — read `EffectiveFps` for the truth. A value `<= 0` means
+"use the host's default limit".
+
+### AnimationFrameInfo
+
+```csharp
+public readonly struct AnimationFrameInfo
+{
+    public long FrameNumber { get; }
+    public bool Drawn       { get; }
+    public bool IsFinal     { get; }
+
+    public static AnimationFrameInfo Skip();                  // nothing changed this tick
+    public static AnimationFrameInfo Frame(long frameNumber); // drew a frame; keep animating
+    public static AnimationFrameInfo Final(long frameNumber); // drew the last frame; stop & hold it
+}
+```
+
+What `RenderAnimatedFrame` returns. Construct it with the factory helpers, not
+directly:
+
+| Result | Use when | Host behaviour |
+|---|---|---|
+| `Skip()` | You drew nothing this tick (e.g. data not ready yet). | Leaves the button unchanged — **no device push**. |
+| `Frame(n)` | You drew a frame and the animation continues. | Pushes the button only if `n` differs from the last pushed number. |
+| `Final(n)` | You drew the last frame of a one-shot animation. | Pushes it, then stops ticking the command and holds that frame on screen. |
+
+> **The frame number is the host's dirty key.** The host only pushes the button
+> to the device when the returned `FrameNumber` differs from the previously pushed
+> one, so returning the *same* number twice costs no device I/O. For a discrete
+> sprite loop, return the sprite index; for continuous motion, return a value that
+> changes every frame (e.g. `frame.FrameNumber`).
+
+### Example
+
+```csharp
+internal sealed class Spinner : IAnimatedDisplayCommand
+{
+    public CommandDescriptor Descriptor { get; } = new()
+    {
+        CommandName = "MyPlugin.Spinner",
+        DisplayName = "Loading spinner",
+        Group       = "MyPlugin"
+    };
+
+    public ButtonTargets SupportedTargets => ButtonTargets.TouchButton;
+    public int           TargetFps        => 30;   // host clamps to its global limit
+
+    public AnimationFrameInfo RenderAnimatedFrame(CommandContext ctx, IRenderCanvas canvas, AnimationFrameContext frame)
+    {
+        // Drive the angle from wall-clock time, so it spins at the right speed
+        // even when the host ticks slower than TargetFps.
+        var angle = (float)(frame.Elapsed.TotalSeconds * 180.0 % 360.0);   // 180°/s
+
+        canvas.Clear(PluginColor.Transparent);
+        canvas.PushTransform();
+        canvas.Translate(canvas.Width / 2f, canvas.Height / 2f);
+        canvas.Rotate(angle);
+        canvas.DrawArc(-30, -30, 60, 60, startAngle: 0f, sweepAngle: 270f, strokeWidth: 6, PluginColor.White);
+        canvas.PopTransform();
+
+        return AnimationFrameInfo.Frame(frame.FrameNumber);   // continuous → never Final
+    }
+
+    public Task Execute(CommandContext ctx) => Task.CompletedTask;
+}
+```
+
+For a **one-shot** animation, return `AnimationFrameInfo.Final(n)` on the last
+frame so the host stops ticking and holds it; return `AnimationFrameInfo.Skip()`
+on any tick where you have nothing new to draw.
+
 ## CommandDescriptor
 
 ```csharp
