@@ -15,6 +15,7 @@
 - [Folder navigation](Advanced-Folders)
 - [Side strips](Advanced-Side-Strips)
 - [Exclusive mode](Advanced-Exclusive-Mode)
+- [Full-display renderer](Advanced-Full-Display-Renderer)
 - [Settings page](Advanced-Settings-Page)
 
 **Operations**

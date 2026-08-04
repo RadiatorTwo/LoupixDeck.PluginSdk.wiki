@@ -13,7 +13,8 @@ interfaces, and a few value types. Everything lives in the
 | `IPluginCommand` | [Commands](API-Commands#ipluginCommand) | A single user-assignable action. |
 | `CommandDescriptor` | [Commands](API-Commands#commanddescriptor) | Declarative command metadata (name, group, parameters). |
 | `CommandParameter` | [Commands](API-Commands#commanddescriptor) | One positional parameter on a `CommandDescriptor` — name + CLR type. |
-| `CommandContext` | [Commands](API-Commands#commandcontext) | Execution context (parameters, target, device, host). |
+| `CommandContext` | [Commands](API-Commands#commandcontext) | Execution context (parameters, target, device, host, sequence siblings). |
+| `SequenceCommand` | [Commands](API-Commands#commandcontext) | One command of the button's `&&`-joined sequence (name + parsed parameters). |
 | `ButtonTargets` | [Commands](API-Commands#buttontargets) | Flags enum filtering which button types accept the command. |
 | `SdkInfo` | here | Static `Version` — always assign to `PluginMetadata.SdkVersion`. |
 
@@ -45,7 +46,9 @@ interfaces, and a few value types. Everything lives in the
 | `SideStripContext` / `SideStripRotary` | [Side Strips](Advanced-Side-Strips#sidestripcontext) | Strip geometry, adjacent-dial bindings and paging callbacks handed to a session. |
 | `StripSide` / `StripSwipeDirection` | [Side Strips](Advanced-Side-Strips) | Which strip a session drives; vertical swipe direction. |
 | `IMenuContributor` | [Dynamic Menus](Advanced-Menus) | Contributes dynamically built submenu entries. |
-| `MenuNode` | [Dynamic Menus](Advanced-Menus#menunode) | Folder or leaf node in a dynamic submenu. |
+| `MenuNode` | [Dynamic Menus](Advanced-Menus#menunode) | Folder, leaf or rotary-group node in a dynamic submenu. |
+| `RotaryAction` / `MenuCommandRef` | [Dynamic Menus](Advanced-Menus#rotarygroup-assigning-a-whole-encoder-at-once) | Encoder slot (left / right / press) and the command reference bound to it by a rotary command group. |
+| `CommandGroupDescriptor` / `CommandGroupSection` | [LoupixPlugin](API-LoupixPlugin#getcommandgroups) | Card metadata for a command category in the command picker. |
 | `IFolderProvider` | [Folder Navigation](Advanced-Folders#ifolderprovider) | Supplies a folder view on the touch screen. |
 | `FolderProviderBase` | [Folder Navigation](Advanced-Folders#folderproviderbase) | Convenience base class. |
 | `FolderEntry` | [Folder Navigation](Advanced-Folders#folderentry) | A single grid slot in a folder. |
@@ -53,6 +56,11 @@ interfaces, and a few value types. Everything lives in the
 | `RotaryOverride` | [Folder Navigation](Advanced-Folders#rotaryoverride) | Per-encoder behavior while a folder is open. |
 | `IExclusiveModeProvider` | [Exclusive Mode](Advanced-Exclusive-Mode#iexclusivemodeprovider) | Full-device takeover (HUD, screensaver, video). |
 | `ExclusiveRenderMode` | [Exclusive Mode](Advanced-Exclusive-Mode#exclusiverendermode) | How the host pushes a provider's frames (full screen / grid / dirty tiles / single tile). |
+| `IFullDisplayRenderer` | [Full-Display Renderer](Advanced-Full-Display-Renderer#ifulldisplayrenderer) | Streams raw BGRA frames to the whole display (video, visualizers). |
+| `IFullDisplayRenderSession` | [Full-Display Renderer](Advanced-Full-Display-Renderer#requesting-the-display) | Ownership handle for an active full-display takeover. |
+| `FullDisplaySurface` / `FullDisplayPixelFormat` | [Full-Display Renderer](Advanced-Full-Display-Renderer#the-frame-buffer) | Geometry and pixel layout of the frame buffer. |
+| `FullDisplayFrameContext` | [Full-Display Renderer](Advanced-Full-Display-Renderer#timing) | Per-frame timing snapshot. |
+| `FullDisplayFrameResult` | [Full-Display Renderer](Advanced-Full-Display-Renderer#renderframe-must-be-fast) | What the renderer did this tick — `Skip` / `Frame` / `Final`. |
 | `IPluginSettingsPage` | [Settings Page](Advanced-Settings-Page#ipluginsettingspage) | Exposes user-editable settings. |
 | `PluginSettingDescriptor` | [Settings Page](Advanced-Settings-Page#pluginsettingdescriptor) | One editable setting. |
 | `PluginSettingKind` | [Settings Page](Advanced-Settings-Page#pluginsettingkind) | Editor kind enum. |
@@ -63,7 +71,7 @@ interfaces, and a few value types. Everything lives in the
 ```csharp
 public static class SdkInfo
 {
-    public static readonly Version Version = new(1, 12, 0);
+    public static readonly Version Version = new(1, 18, 0);
 }
 ```
 

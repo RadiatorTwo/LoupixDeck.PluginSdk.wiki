@@ -45,10 +45,38 @@ Returns the [side-strip providers](Advanced-Side-Strips) this plugin contributes
 mode. Collected after `Initialize`, alongside `GetCommands`. Default returns
 none; override only if your plugin draws side strips.
 
+### `GetCommandGroups()`
+
+*Since 1.16.0.* Returns card metadata for the command categories this plugin
+contributes, so the command picker shows a proper icon, description and section
+instead of the generic fallback. Default returns none; entirely cosmetic — a
+group without a descriptor still works.
+
+```csharp
+public override IReadOnlyList<CommandGroupDescriptor> GetCommandGroups() =>
+[
+    new CommandGroupDescriptor
+    {
+        Group       = "ImageStream",              // matches CommandDescriptor.Group
+        Description = "Stream live content to the display",
+        Icon        = "\U000F0567",               // Material Design Icons code point
+        Section     = CommandGroupSection.Plugins // default
+    }
+];
+```
+
+`Section` files the category under `Core`, `Macros` or `Plugins`; plugins
+normally leave it at `Plugins`.
+
 ### `Shutdown()`
 
 Called on plugin unload or application exit. Release resources, cancel timers,
 close sockets. Default implementation does nothing.
+
+> Release any [full-display session](Advanced-Full-Display-Renderer) and
+> exclusive mode you still hold here. The host force-releases a leftover
+> full-display session afterwards, but doing it yourself means `OnStop` runs
+> while your code is fully alive.
 
 ## Lifecycle ordering
 

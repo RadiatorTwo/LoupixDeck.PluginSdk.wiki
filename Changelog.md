@@ -4,6 +4,128 @@ Release notes for `LoupixDeck.PluginSdk`. The version surfaced at runtime is
 [`SdkInfo.Version`](API-Reference#sdkinfo); the host enforces a major-version
 match against the value declared in `plugin.json` (`sdkVersion`).
 
+## 1.18.0
+
+Full-display renderers. A plugin can take the **entire display** over and stream
+raw BGRA framebuffers on the host's animation scheduler — the high-throughput
+path for video and continuously animated full-screen content, next to
+[exclusive mode](Advanced-Exclusive-Mode)'s per-slot tiles. See
+[Full-Display Renderer](Advanced-Full-Display-Renderer).
+
+**New contracts (additive — existing plugins unaffected)**
+
+| Type | Purpose |
+| --- | --- |
+| [`IFullDisplayRenderer`](Advanced-Full-Display-Renderer#ifulldisplayrenderer) | The plugin's renderer: `TargetFps`, `IsActive`, `OnStart(surface)`, `OnStop()`, and `RenderFrame(buffer, frame)`. Called off the UI thread; produce asynchronously and copy the freshest frame. |
+| [`IFullDisplayRenderSession`](Advanced-Full-Display-Renderer#requesting-the-display) | Ownership handle. `Release()` (idempotent, also `IDisposable`) stops the loop, calls `OnStop()` and restores the normal page; `IsActive` reports whether it still owns the display. |
+| [`FullDisplaySurface`](Advanced-Full-Display-Renderer#the-frame-buffer) | Target geometry and layout: `Width`, `Height`, `Stride`, `PixelFormat` (`FullDisplayPixelFormat.Bgra8888`). |
+| [`FullDisplayFrameContext`](Advanced-Full-Display-Renderer#timing) | Per-frame snapshot: `FrameNumber`, `Elapsed`, `Delta`, `EffectiveFps`, `Surface`, `CancellationToken`. |
+| [`FullDisplayFrameResult`](Advanced-Full-Display-Renderer#renderframe-must-be-fast) | Return value of `RenderFrame`: `Skip()`, `Frame(n)`, `Final(n)`. The frame number is the host's dirty key for the device push. |
+
+**[`IPluginHost`](API-Host-Services#ipluginhost) additions**
+
+| Member | Purpose |
+| --- | --- |
+| `IFullDisplayRenderSession? RequestFullDisplayRenderer(IFullDisplayRenderer renderer)` | Takes the display over. Returns `null` when another renderer or exclusive mode already owns it, when there is no active device, or when the renderer's `OnStart` threw. |
+
+Host behavior worth knowing: the device is fully taken over (buttons inert, **any
+press ends the session**), a profile/workspace switch ends it without
+auto-restart, turning the device off only **pauses** frames (the session stays
+open, so keep your producer warm), and the host force-releases any session a
+plugin still holds after `Shutdown()` — release it yourself anyway, so `OnStop`
+runs while your code is fully alive.
+
+## 1.17.0
+
+Command-defined parameter defaults. A command can now ship a sensible starting
+value per parameter, so an adjustment command (a volume or brightness step, for
+example) comes up pre-filled in the settings editor instead of blank.
+
+**[`CommandParameter`](API-Commands#commanddescriptor) additions**
+
+| Member | Purpose |
+| --- | --- |
+| `string? DefaultValue` | Optional command-defined default, pre-filled by the host as the command is inserted into a sequence. `null` means no default — plugins built against an earlier SDK simply leave it unset. |
+
+## 1.16.0
+
+Command-picker metadata. The core's card-based command picker can show a proper
+icon, subtitle and section per command and per category instead of the generic
+fallback. Entirely cosmetic and never persisted — a plugin that sets none of it
+still works exactly as before.
+
+**[`CommandDescriptor`](API-Commands#commanddescriptor) additions**
+
+| Member | Purpose |
+| --- | --- |
+| `string? Icon` | Material Design Icons glyph (a single code point) shown next to the command. `null` falls back to the category's icon. |
+| `string? Description` | One-line subtitle under the command's name. |
+
+**New contracts**
+
+| Type | Purpose |
+| --- | --- |
+| [`CommandGroupDescriptor`](API-LoupixPlugin#getcommandgroups) | Per-category card metadata: `Group` (matching the commands' `CommandDescriptor.Group`), `Description`, `Icon`, `Section`. |
+| `CommandGroupSection` | Which high-level section a category is filed under: `Core`, `Macros`, `Plugins` (default). |
+
+**[`LoupixPlugin`](API-LoupixPlugin) additions**
+
+| Member | Purpose |
+| --- | --- |
+| `virtual IReadOnlyList<CommandGroupDescriptor> GetCommandGroups()` | Returns the plugin's category descriptors. Defaults to none. |
+
+## 1.15.0
+
+Sequence-aware display commands. The first command of a `&&`-joined button
+sequence can now see its siblings, so one tile can compose a layout from several
+commands (one row or bar per command) instead of rendering only its own value.
+
+**[`CommandContext`](API-Commands#commandcontext) additions**
+
+| Member | Purpose |
+| --- | --- |
+| `IReadOnlyList<SequenceCommand> SequenceCommands` | All commands of the button's sequence in order, this rendering command first. Empty for single-command buttons; populated on the display/render path only (only the first command of a sequence renders). |
+
+**New contracts**
+
+| Type | Purpose |
+| --- | --- |
+| `SequenceCommand` | `record SequenceCommand(string Name, string[] Parameters)` — one command of the sequence with its positional parameters as parsed from the persisted string. |
+
+## 1.14.0
+
+Externally driven stateful buttons. A plugin can read and set the active state
+of the core's multi-state buttons, so a button's visible state can follow
+external truth (a connection that dropped, a scene that changed in OBS) instead
+of only toggling on press.
+
+**[`IPluginHost`](API-Host-Services#ipluginhost) additions**
+
+| Member | Purpose |
+| --- | --- |
+| `IReadOnlyList<string> GetButtonStates(string commandName)` | State names of the first stateful button bound to `commandName`, in list order; empty when there is none. |
+| `string? GetActiveButtonState(string commandName)` | The active state's name for that button, or `null` when no such button exists. |
+| `bool SetActiveButtonState(string commandName, string stateNameOrId)` | Sets the active state — by name (case-insensitive) or id — on **every** stateful button bound to `commandName`. Returns `true` when a button was updated. |
+
+## 1.13.0
+
+Rotary command groups. A dynamic submenu can offer a single entry that fills a
+rotary's left / right / press slots at once, instead of making the user assign
+three related commands by hand. See [Dynamic Menus](Advanced-Menus#rotarygroup-assigning-a-whole-encoder-at-once).
+
+**[`MenuNode`](Advanced-Menus#menunode) additions**
+
+| Member | Purpose |
+| --- | --- |
+| `IReadOnlyDictionary<RotaryAction, MenuCommandRef>? RotaryGroup` | Marks the node as a rotary command group. The host applies each action's command to the matching slot of the selected encoder; omitted actions leave their slot untouched. A group node has no `CommandName` and no `Children`. Emit it only for the `RotaryEncoder` target. |
+
+**New contracts**
+
+| Type | Purpose |
+| --- | --- |
+| `RotaryAction` | The three slots of an encoder: `CounterClockwise` (left), `Clockwise` (right), `Press`. |
+| `MenuCommandRef` | `CommandName` + `Parameters` — the same shape as a normal menu leaf; the host bakes it into the same command string. |
+
 ## 1.12.0
 
 Animated touch buttons. A command can now drive a touch button from the host's

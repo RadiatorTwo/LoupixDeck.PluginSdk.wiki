@@ -34,19 +34,53 @@ public sealed class MenuNode
     public IReadOnlyDictionary<string, string> Parameters { get; init; }
         = new Dictionary<string, string>();
     public IReadOnlyList<MenuNode> Children { get; init; } = [];
+
+    public IReadOnlyDictionary<RotaryAction, MenuCommandRef>? RotaryGroup { get; init; }
 }
 ```
 
-A node is either:
+A node is one of:
 
 - A **leaf** — has `CommandName` set (and optional `Parameters`). Selecting it
   builds the command string `CommandName(p1,p2,…)` and assigns it to the
   button.
 - A **folder** — has `Children`, no `CommandName`. Selecting it opens a nested
   submenu.
+- A **rotary command group** — has `RotaryGroup`, no `CommandName` and no
+  `Children`. See below.
 
 `Parameters` are baked into the persisted command string in the order the
 descriptor's `CommandParameter` list declares them.
+
+## RotaryGroup: assigning a whole encoder at once
+
+*Since 1.13.0.* Commands that belong together on an encoder — turn left, turn
+right, press — are tedious to assign one slot at a time. A group node fills all
+three in a single selection:
+
+```csharp
+new MenuNode
+{
+    Name = "Volume Control",
+    RotaryGroup = new Dictionary<RotaryAction, MenuCommandRef>
+    {
+        [RotaryAction.CounterClockwise] = new() { CommandName = "Audio.VolumeDown" },
+        [RotaryAction.Clockwise]        = new() { CommandName = "Audio.VolumeUp"   },
+        [RotaryAction.Press]            = new() { CommandName = "Audio.ToggleMute" },
+    }
+}
+```
+
+| Type | Notes |
+|---|---|
+| `RotaryAction` | `CounterClockwise` → the encoder's left slot, `Clockwise` → right, `Press` → press. |
+| `MenuCommandRef` | `CommandName` + `Parameters` — the same shape as a leaf; the host bakes it into the same command string it would build for that leaf. |
+
+- Actions you **omit leave their slot untouched** — a two-entry group only
+  rewrites two slots.
+- Emit group nodes **only for the `ButtonTargets.RotaryEncoder` target**. The
+  individual commands stay available for separate assignment, so nothing is lost
+  for users who want a different layout.
 
 ## Pattern: hide the command from the flat list
 

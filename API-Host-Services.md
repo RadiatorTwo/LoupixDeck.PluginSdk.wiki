@@ -24,6 +24,12 @@ public interface IPluginHost
     bool RequestExclusiveMode(IExclusiveModeProvider provider);
     void ReleaseExclusiveMode(IExclusiveModeProvider provider);
     bool IsInExclusiveMode { get; }
+
+    IFullDisplayRenderSession? RequestFullDisplayRenderer(IFullDisplayRenderer renderer);
+
+    IReadOnlyList<string> GetButtonStates(string commandName);
+    string?               GetActiveButtonState(string commandName);
+    bool                  SetActiveButtonState(string commandName, string stateNameOrId);
 }
 ```
 
@@ -41,6 +47,10 @@ public interface IPluginHost
 | `RequestExclusiveMode(provider)` | Asks the host to hand the active device to `provider` for a [full-device takeover](Advanced-Exclusive-Mode). Returns `false` if another provider already owns the device (the host never steals); on success it calls `provider.OnEnter()` before returning `true`. |
 | `ReleaseExclusiveMode(provider)` | Releases exclusive mode. A no-op unless `provider` is the current owner; on a match the host calls `provider.OnExit()` and restores the normal page. |
 | `IsInExclusiveMode` | `true` while *any* provider currently owns the active device. |
+| `RequestFullDisplayRenderer(renderer)` | Takes the **whole display** over and streams raw BGRA frames from your [`IFullDisplayRenderer`](Advanced-Full-Display-Renderer) on the host's animation scheduler. Returns the ownership session, or `null` when another renderer or exclusive mode already owns the display, there is no active device, or `OnStart` threw. Release it in `Shutdown()`. *(1.18.0)* |
+| `GetButtonStates(commandName)` | State names of the first [stateful button](#driving-a-stateful-button-from-outside) bound to `commandName`, in list order; empty when there is none. *(1.14.0)* |
+| `GetActiveButtonState(commandName)` | The active state's name for that button, or `null` when no such button exists. *(1.14.0)* |
+| `SetActiveButtonState(commandName, stateNameOrId)` | Sets the active state — by name (case-insensitive) or id — on **every** stateful button bound to `commandName`. Returns `true` when a button was updated. *(1.14.0)* |
 
 Keep the `IPluginHost` you received in `Initialize` for the plugin's lifetime —
 do not try to access host services from a static field or before `Initialize`
@@ -67,6 +77,33 @@ public Task Execute(CommandContext ctx)
     return Task.CompletedTask;
 }
 ```
+
+### Driving a stateful button from outside
+
+A core *stateful button* normally advances its state when the user presses it.
+The three state members let a plugin drive it from external truth instead — a
+recording that stopped on its own, a connection that dropped — so the button
+never shows a state the outside world has already left:
+
+```csharp
+private void OnRecordingChanged(bool recording)
+{
+    // States as configured by the user on the button, e.g. "Idle" / "Recording".
+    _host.SetActiveButtonState("Obs.ToggleRecording", recording ? "Recording" : "Idle");
+}
+```
+
+`GetButtonStates` tells you which names actually exist (the user names them), so
+you can fall back gracefully instead of guessing:
+
+```csharp
+var states = _host.GetButtonStates("Obs.ToggleRecording");
+if (states.Count >= 2)
+    _host.SetActiveButtonState("Obs.ToggleRecording", states[recording ? 1 : 0]);
+```
+
+The visible state changes only when the plugin calls `SetActiveButtonState` —
+the host does not infer it from your command's execution.
 
 ## IPluginLogger
 

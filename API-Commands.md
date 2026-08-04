@@ -373,6 +373,8 @@ public sealed class CommandDescriptor
     public required string  CommandName       { get; init; }
     public required string  DisplayName       { get; init; }
     public required string  Group             { get; init; }
+    public string?          Icon              { get; init; }
+    public string?          Description       { get; init; }
     public string?          ParameterTemplate { get; init; }
     public IReadOnlyList<CommandParameter> Parameters { get; init; } = [];
     public bool             HiddenFromMenu    { get; init; }
@@ -380,8 +382,9 @@ public sealed class CommandDescriptor
 
 public sealed class CommandParameter(string name, Type parameterType)
 {
-    public string Name          { get; }
-    public Type   ParameterType { get; }
+    public string  Name          { get; }
+    public Type    ParameterType { get; }
+    public string? DefaultValue  { get; init; }
 }
 ```
 
@@ -390,8 +393,11 @@ public sealed class CommandParameter(string name, Type parameterType)
 | `CommandName` | **Stable identifier** persisted into user button configurations. Treat it as a public API — renaming it later breaks every saved config that referenced it. Convention: `<Plugin>.<Action>`, PascalCase. |
 | `DisplayName` | Label in the command-selection menu. |
 | `Group` | Submenu/category. Plugins usually use their `Metadata.Name`. |
+| `Icon` | Material Design Icons glyph (a single code point, e.g. `"\U000F0567"`) shown next to the command in the command picker. Null falls back to the category's icon. Purely cosmetic, never persisted. *(1.16.0)* |
+| `Description` | One-line subtitle under the command's name in the picker. Null shows none. Purely cosmetic, never persisted. *(1.16.0)* |
 | `ParameterTemplate` | Placeholder rendered in the command builder, e.g. `({SceneName})`. Null when the command takes no parameters. |
 | `Parameters` | Positional parameter definitions in declaration order. Used by the command builder for editors/validation. |
+| `CommandParameter.DefaultValue` | Optional command-defined starting value, pre-filled by the host when the command is inserted into a sequence. Give adjustment commands (a volume or brightness step) a sensible default here instead of leaving the field blank. Null means no default. *(1.17.0)* |
 | `HiddenFromMenu` | When `true` the command is not listed as a plain leaf; it surfaces only through dynamic submenus built by [`IMenuContributor`](Advanced-Menus) (e.g. one entry per OBS scene). The command stays fully registered and executable. |
 
 ## CommandContext
@@ -404,7 +410,11 @@ public sealed class CommandContext
     public int?                   SourceIndex { get; init; }
     public DeviceInfo?            Device      { get; init; }
     public required IPluginHost   Host        { get; init; }
+
+    public IReadOnlyList<SequenceCommand> SequenceCommands { get; init; } = [];
 }
+
+public sealed record SequenceCommand(string Name, string[] Parameters);
 ```
 
 Everything a command needs at execution time.
@@ -416,6 +426,7 @@ Everything a command needs at execution time.
 | `SourceIndex` | Identifier of the originating control when `Target` denotes an indexed source — rotary index for `RotaryEncoder`, touch slot for `TouchButton`, simple-button index for `SimpleButton`. `null` when the command was invoked from a chained command or from the CLI. Pair with [`IPluginHost.GetTouchSlotForRotary`](API-Host-Services#ipluginhost) to address the touch slot next to the rotary that fired. |
 | `Device` | The active device, or `null` if none. Mirrors `IPluginHost.ActiveDevice`. |
 | `Host` | The plugin's `IPluginHost`. Convenient when a command instance is shared across plugins or when you do not want to capture the host in a closure. |
+| `SequenceCommands` | All commands of the button's `&&`-joined sequence, in order, **this** command first. Empty for single-command buttons. Only the first command of a sequence renders, so this is populated on the display/render path — use it to compose a tile from its siblings (one row or bar per command) instead of showing just your own value. *(1.15.0)* |
 
 ## ButtonTargets
 
