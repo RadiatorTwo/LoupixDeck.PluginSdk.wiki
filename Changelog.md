@@ -4,6 +4,36 @@ Release notes for `LoupixDeck.PluginSdk`. The version surfaced at runtime is
 [`SdkInfo.Version`](API-Reference#sdkinfo); the host enforces a major-version
 match against the value declared in `plugin.json` (`sdkVersion`).
 
+## 1.19.0
+
+Selective control override for exclusive mode. A provider no longer has to take
+the whole device: it declares which control categories it overrides, and every
+control it leaves out keeps running the user's normal page assignments — dial
+commands, hardware buttons, side-strip labels and plugin strips, swipe-paging.
+See [Exclusive Mode](Advanced-Exclusive-Mode#selective-control-override-scope).
+
+**New contracts (additive — existing plugins unaffected)**
+
+| Type | Purpose |
+| --- | --- |
+| [`ExclusiveControlScope`](Advanced-Exclusive-Mode#selective-control-override-scope) | `[Flags]` enum over the five control categories: `TouchButtons` (the centre grid / main display area), `SideDisplays`, `RotaryTurn`, `RotaryPress`, `SimpleButtons`, plus `None` and `All`. Each flag covers that control's input *and* its rendering. |
+
+**[`IExclusiveModeProvider`](Advanced-Exclusive-Mode#iexclusivemodeprovider) additions**
+
+| Member | Purpose |
+| --- | --- |
+| `ExclusiveControlScope Scope => ExclusiveControlScope.All` | Which controls this provider overrides. Default-implemented as `All`, so a provider that declares nothing keeps the pre-1.19 whole-device takeover. |
+
+Host behavior worth knowing: `Scope` is re-read on **every input and every
+redraw** and never cached, so a provider can narrow or widen its override while
+running — raise `EntriesChanged` afterwards to force the repaint. Input callbacks
+are only raised for owned categories, `BuildTouchEntries()` is filtered against
+the scope (grid slots need `TouchButtons`, the two side-strip slots need
+`SideDisplays`), and unclaimed slots keep their normal page content instead of
+being cleared. Ownership itself is unchanged: still exactly one provider at a
+time, and a narrow scope does not let a second plugin claim the remainder. A
+throwing `Scope` getter falls back to `All`.
+
 ## 1.18.0
 
 Full-display renderers. A plugin can take the **entire display** over and stream

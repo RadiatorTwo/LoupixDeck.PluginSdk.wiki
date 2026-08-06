@@ -1,14 +1,19 @@
 # Exclusive Mode
 
-*Exclusive mode* is a full-device takeover. While a provider is active the host
-suppresses all normal page mappings, freezes folder navigation, and routes
-**every** hardware input on the active device to the provider. Use it for things
-that own the whole device for a while: a telemetry HUD, a game overlay, a
-screensaver, or streaming a video to the screen.
+*Exclusive mode* is a device takeover. While a provider is active the host
+suppresses the normal page mappings, freezes folder navigation, and routes the
+hardware input of the active device to the provider. Use it for things that own
+the device for a while: a telemetry HUD, a game overlay, a screensaver, or
+streaming a video to the screen.
+
+The takeover does not have to cover the whole device. Since SDK 1.19.0 a provider
+declares which control categories it overrides through
+[`Scope`](#selective-control-override-scope); everything it does not claim keeps
+running the user's normal assignments.
 
 It differs from a [folder](Advanced-Folders): a folder is a navigable sub-view
-that coexists with the normal UI; an exclusive provider takes over completely
-until it is released.
+that coexists with the normal UI; an exclusive provider takes the controls it
+claimed over until it is released.
 
 A plugin enters exclusive mode through the [host bridge](API-Host-Services#ipluginhost):
 
@@ -43,6 +48,7 @@ public interface IExclusiveModeProvider
     event EventHandler EntriesChanged;
 
     // Optional — default-implemented, so existing plugins need no changes:
+    ExclusiveControlScope Scope => ExclusiveControlScope.All;   // 1.19.0
     ExclusiveRenderMode RenderMode => ExclusiveRenderMode.FullScreen;
     int SingleTileSlot => 0;
 }
@@ -53,15 +59,88 @@ public interface IExclusiveModeProvider
 | `Title` | Shown by the host (status overlay). |
 | `OnEnter()` | Called once when the host accepts the request. Subscribe to data sources here. |
 | `OnExit()` | Called once when released (manually or at shutdown). **Unsubscribe everything from `OnEnter`.** |
-| `BuildTouchEntries()` | Current touch-slot content (same [`FolderEntry`](Advanced-Folders#folderentry) type as folders). Slots you don't return are cleared to black. Keep it cheap and side-effect-free — the host calls it on every redraw. |
-| `OnSimpleButtonPressed` / `OnTouchPressed` / `OnRotaryPressed` / `OnRotated` | Raw hardware input while you own the device. Indices are zero-based; `delta` is positive for clockwise/right, negative for counter-clockwise/left. |
+| `BuildTouchEntries()` | Current touch-slot content (same [`FolderEntry`](Advanced-Folders#folderentry) type as folders). Slots you don't return are cleared to black; slots outside your `Scope` are ignored and keep their normal page content. Keep it cheap and side-effect-free — the host calls it on every redraw. |
+| `OnSimpleButtonPressed` / `OnTouchPressed` / `OnRotaryPressed` / `OnRotated` | Raw hardware input while you own the control. Only raised for categories in your `Scope`. Indices are zero-based; `delta` is positive for clockwise/right, negative for counter-clockwise/left. |
 | `EntriesChanged` | Raise to tell the host the displayed data changed and the slots must be redrawn. Signature is `EventHandler` — invoke it as `EntriesChanged?.Invoke(this, EventArgs.Empty)`. |
+| `Scope` | Which control categories you override. See below. Defaults to `All`. *(1.19.0)* |
 | `RenderMode` | How the host pushes your frames to the device. See below. Defaults to `FullScreen`. |
 | `SingleTileSlot` | Target slot for `SingleTile` mode only; ignored otherwise. Defaults to 0. |
 
 The touch grid is the device's standard 5×3 layout (15 slots, see
 [`FolderLayout`](Advanced-Folders#folderlayout)). Unlike folders, exclusive mode
 has **no reserved back-button slot** — all 15 slots are yours.
+
+## Selective control override (`Scope`)
+
+*Since SDK 1.19.0.*
+
+Claiming more of the device than you need costs the user their dial assignments,
+their hardware buttons and their side strips for as long as you are active.
+`ExclusiveControlScope` declares exactly what you take; the host keeps routing and
+rendering everything else normally.
+
+```csharp
+[Flags]
+public enum ExclusiveControlScope
+{
+    None          = 0,
+    TouchButtons  = 1 << 0,  // centre grid: taps + slot rendering (the main display area)
+    SideDisplays  = 1 << 1,  // left/right strips: rendering + strip taps and swipes
+    RotaryTurn    = 1 << 2,
+    RotaryPress   = 1 << 3,
+    SimpleButtons = 1 << 4,  // hardware (LED) buttons
+    All = TouchButtons | SideDisplays | RotaryTurn | RotaryPress | SimpleButtons
+}
+```
+
+Each flag covers that control's **input and its rendering**. The default is `All`,
+the whole-device takeover exclusive mode always performed — a provider that says
+nothing behaves exactly as before. Supported devices have no separate "main
+display" surface: the main display area *is* the touch-button grid, covered by
+`TouchButtons`. `SideDisplays` is a no-op on devices without side strips.
+
+What "not claimed" means concretely:
+
+| Left out of the scope | Keeps working |
+| --- | --- |
+| `TouchButtons` | The user's touch page renders and its commands run on tap; page-transition animations keep playing. |
+| `SideDisplays` | Strip labels, free-draw canvases and [plugin-override strips](Advanced-Side-Strips) keep rendering and animating; strip taps and swipe-paging keep working. |
+| `RotaryTurn` / `RotaryPress` | The dial's configured commands run as usual. |
+| `SimpleButtons` | The hardware buttons run their assigned commands, including their LED state machine. |
+
+A grid-only HUD that leaves the dials and the strips to the user:
+
+```csharp
+public ExclusiveControlScope Scope => ExclusiveControlScope.TouchButtons;
+```
+
+`BuildTouchEntries()` is filtered against the scope: grid slots need
+`TouchButtons`, the two side-strip slots need `SideDisplays`. Entries for slots
+you don't own are ignored, and those slots keep their normal content instead of
+being cleared to black.
+
+### Changing the scope at runtime
+
+The host re-reads `Scope` on every input and every redraw and never caches it, so
+a provider can change what it overrides when its mode or state changes. Input
+routing follows the new value immediately; raise `EntriesChanged` to force the
+repaint:
+
+```csharp
+private ExclusiveControlScope _scope = ExclusiveControlScope.TouchButtons;
+public ExclusiveControlScope Scope => _scope;
+
+public void EnterDialEditMode()
+{
+    _scope = ExclusiveControlScope.TouchButtons | ExclusiveControlScope.RotaryTurn;
+    EntriesChanged?.Invoke(this, EventArgs.Empty);   // repaint under the new scope
+}
+```
+
+Keep the getter cheap and non-throwing — it sits on the input path, and the host
+falls back to `All` if it throws. Note that `Scope` does not change **who owns**
+exclusive mode: there is still exactly one provider at a time, and a narrow scope
+does not let a second plugin claim the rest.
 
 ## ExclusiveRenderMode
 
@@ -125,6 +204,9 @@ public sealed class SpeedHud : IExclusiveModeProvider
 
     public string Title => "Speed HUD";
 
+    // Only the grid is ours — dials, buttons and side strips stay the user's.
+    public ExclusiveControlScope Scope => ExclusiveControlScope.TouchButtons;
+
     // Only a couple of tiles move each frame → DirtyTiles.
     public ExclusiveRenderMode RenderMode => ExclusiveRenderMode.DirtyTiles;
 
@@ -144,8 +226,11 @@ public sealed class SpeedHud : IExclusiveModeProvider
 
     public void OnEnter() { }
     public void OnExit()  { }
-    public void OnSimpleButtonPressed(int index) { if (index == 0) _host.ReleaseExclusiveMode(this); }
+
+    // Slot 0 is the exit. The other three callbacks are never raised under this
+    // scope — those controls still run the user's own assignments.
     public void OnTouchPressed(int slotIndex)    { if (slotIndex == 0) _host.ReleaseExclusiveMode(this); }
+    public void OnSimpleButtonPressed(int index) { }
     public void OnRotaryPressed(int index) { }
     public void OnRotated(int index, int delta) { }
 }
@@ -156,10 +241,13 @@ public sealed class SpeedHud : IExclusiveModeProvider
 - **Single owner.** `RequestExclusiveMode` returns `false` if another provider is
   already active — handle that instead of assuming success. The host calls
   `OnEnter()` before it returns `true`.
-- **Always provide an exit.** You own every input, so the user can only leave via
-  something you wire up (a button/slot that calls `ReleaseExclusiveMode`) or a
-  host-level toggle. `ReleaseExclusiveMode(provider)` is a no-op unless `provider`
-  matches the active owner; releasing calls `OnExit()` and restores the normal page.
+- **Always provide an exit.** The user can only leave via something you wire up on
+  a control you actually own (a slot/button that calls `ReleaseExclusiveMode`) or a
+  host-level toggle — a control outside your `Scope` runs the user's command, not
+  your exit. `ReleaseExclusiveMode(provider)` is a no-op unless `provider` matches
+  the active owner; releasing calls `OnExit()` and restores the normal page.
+- **Claim the least you need.** A narrow `Scope` leaves the rest of the device
+  usable, which is what a user expects from a HUD that only fills the grid.
 - **Pick the cheapest mode that looks right.** `DirtyTiles` for live dashboards,
   `FullScreen` or `Grid` for a screensaver, `SingleTile` for one-button media.
 
