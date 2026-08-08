@@ -4,6 +4,47 @@ Release notes for `LoupixDeck.PluginSdk`. The version surfaced at runtime is
 [`SdkInfo.Version`](API-Reference#sdkinfo); the host enforces a major-version
 match against the value declared in `plugin.json` (`sdkVersion`).
 
+## 1.20.0
+
+Two new plugin render targets, closing out the animated-renderer API: a plugin
+can now supply the host's **idle screensaver**, and a side-strip session can be
+driven by the animation scheduler at its own frame rate instead of only
+redrawing on `StripChanged`. Both reuse existing machinery — the screensaver
+takes an [`IFullDisplayRenderer`](Advanced-Full-Display-Renderer#ifulldisplayrenderer),
+the animated strip reuses `AnimationFrameInfo` / `AnimationFrameContext` from the
+animated button path.
+
+**New contracts (additive — existing plugins unaffected)**
+
+| Type | Purpose |
+| --- | --- |
+| [`IScreensaverProvider`](Advanced-Screensaver#iscreensaverprovider) | Discoverable screensaver source: `Id`, `Title`, `CreateRenderer()`. The host calls the factory once per run and owns the returned renderer's lifetime — no session handle, and no `ffmpeg` on this path. |
+| [`IAnimatedSideStripSession`](Advanced-Side-Strips#animated-strips-scheduler-driven) | Optional capability implemented alongside `ISideStripSession`: `TargetFps` and `RenderStripFrame(canvas, frame)`. Ticked by the central scheduler; `Skip()` / `Frame(n)` / `Final(n)` is the dirty key for the device push. |
+
+**[`LoupixPlugin`](API-LoupixPlugin#getscreensaverproviders) additions**
+
+| Member | Purpose |
+| --- | --- |
+| `IEnumerable<IScreensaverProvider> GetScreensaverProviders() => []` | Contributes screensaver providers. Collected after `Initialize`, alongside `GetCommands`. |
+
+Host behavior worth knowing — **screensaver:** the renderer's `TargetFps` wins,
+with the user's FPS setting as the fallback for `0`; `Final(n)` pushes that frame
+and then *ends* the screensaver (back to the active page), unlike the session
+path where a final frame simply freezes; the screensaver stays the
+lowest-priority display owner, so exclusive mode, a full-display renderer and
+folder navigation all pre-empt it; disabling or reloading the providing plugin
+stops it and calls `OnStop()` before the assembly unloads; a config naming a
+missing provider just means "no screensaver".
+
+**Animated strips:** `RenderStrip` remains mandatory and must draw the current
+animation state (it is still used for the authoritative repaint on attach, page
+change and after a takeover), while `StripChanged` turns into "render the next
+frame now" and resumes a session that ended with `Final`; the host raises its
+global animation cap and lowers the per-strip push floor for a session asking
+above the 30 fps default, up to its 120 fps ceiling; ticking yields to the
+screensaver, full-display renderers, folder navigation, an exclusive provider
+owning `SideDisplays`, and to swipe/paging on that strip.
+
 ## 1.19.0
 
 Selective control override for exclusive mode. A provider no longer has to take
