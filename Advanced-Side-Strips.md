@@ -117,6 +117,52 @@ takeover, device-off, or plugin unload. Release timers and event subscriptions i
 `Dispose`; a session that keeps a subscription alive can pin a collectible load
 context and leak the whole plugin.
 
+## Animated strips (scheduler-driven)
+
+*Since SDK 1.20.0.*
+
+`StripChanged` is a change signal: fine for a level meter that updates when the
+volume moves, wrong for something that has to move on its own every frame. For
+genuine animation, implement `IAnimatedSideStripSession` on the session
+**alongside** `ISideStripSession`. The host then drives it from its central
+animation scheduler at your declared rate — the strip counterpart of
+[`IAnimatedDisplayCommand`](API-Commands#ianimateddisplaycommand) for buttons.
+
+```csharp
+public interface IAnimatedSideStripSession
+{
+    int TargetFps { get; }   // <= 0 = host default
+    AnimationFrameInfo RenderStripFrame(IRenderCanvas canvas, AnimationFrameContext frame);
+}
+```
+
+| Member | Notes |
+|---|---|
+| `TargetFps` | Your desired rate. The host raises its global animation cap and lowers the per-strip push floor for you when you ask for more than the default 30, up to its own 120 fps ceiling. Read `AnimationFrameContext.EffectiveFps` for the rate actually used. |
+| `RenderStripFrame(canvas, frame)` | Draws one frame onto the 60×270 canvas. Return `AnimationFrameInfo.Skip()` when nothing changed (no device push), or `Frame(n)` / `Final(n)` with a monotonic frame number the host uses as the dirty key. |
+
+`AnimationFrameInfo` and `AnimationFrameContext` are the same value types the
+animated button path uses — `FrameNumber`, `Elapsed`, `Delta`, `EffectiveFps`,
+with `Elapsed` measured from your session's first frame.
+
+Rules that come with the animated path:
+
+- **`RenderStrip` is still mandatory and must draw the current animation state.**
+  The host uses it for the authoritative repaint on attachment, on a rotary page
+  change, and after a takeover (screensaver, full-display renderer, exclusive
+  mode, folder navigation, device-off) gives the strip back.
+- **`StripChanged` changes meaning.** For an animated session it no longer
+  triggers a full redraw; it means "render the next frame now", and it resumes a
+  session that ended a sequence with `Final(n)`.
+- **You yield to every display owner.** Ticking stops while the screensaver, a
+  full-display renderer, folder navigation or an exclusive provider owning
+  `SideDisplays` is active, and while the user is swiping or paging that strip. It
+  resumes by itself afterwards.
+- **Threading.** `RenderStripFrame` runs off the UI thread, synchronously; keep it
+  fast. A frame already in flight can overlap `Dispose` on detach — the host only
+  guarantees that no *new* frame starts after detach — so guard state your
+  `Dispose` tears down.
+
 ## Segment override (segmented mode)
 
 A provider can also light up a **single segment** while the host renders the
