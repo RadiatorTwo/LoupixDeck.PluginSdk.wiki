@@ -43,6 +43,7 @@ interfaces, and a few value types. Everything lives in the
 | `TextHAlign` / `TextVAlign` | [Rendering](API-Rendering#texthalign--textvalign) | Independent text alignment for the box `DrawText` overload. |
 | `ISideStripProvider` / `ISideStripSession` | [Side Strips](Advanced-Side-Strips) | Plugin-override renderer + live session for a Razer side display strip. |
 | `ISegmentStripProvider` / `ISegmentStripSession` | [Side Strips](Advanced-Side-Strips#segment-override-segmented-mode) | Per-segment rendering of a single dial's strip cell in segmented mode. |
+| `IAnimatedSideStripSession` | [Side Strips](Advanced-Side-Strips#animated-strips-scheduler-driven) | Optional per-frame animation capability for a strip session, driven by the host's animation scheduler. |
 | `SideStripContext` / `SideStripRotary` | [Side Strips](Advanced-Side-Strips#sidestripcontext) | Strip geometry, adjacent-dial bindings and paging callbacks handed to a session. |
 | `StripSide` / `StripSwipeDirection` | [Side Strips](Advanced-Side-Strips) | Which strip a session drives; vertical swipe direction. |
 | `IMenuContributor` | [Dynamic Menus](Advanced-Menus) | Contributes dynamically built submenu entries. |
@@ -62,6 +63,7 @@ interfaces, and a few value types. Everything lives in the
 | `FullDisplaySurface` / `FullDisplayPixelFormat` | [Full-Display Renderer](Advanced-Full-Display-Renderer#the-frame-buffer) | Geometry and pixel layout of the frame buffer. |
 | `FullDisplayFrameContext` | [Full-Display Renderer](Advanced-Full-Display-Renderer#timing) | Per-frame timing snapshot. |
 | `FullDisplayFrameResult` | [Full-Display Renderer](Advanced-Full-Display-Renderer#renderframe-must-be-fast) | What the renderer did this tick — `Skip` / `Frame` / `Final`. |
+| `IScreensaverProvider` | [Screensaver](Advanced-Screensaver#iscreensaverprovider) | Supplies the host's idle screensaver as an `IFullDisplayRenderer`. |
 | `IPluginSettingsPage` | [Settings Page](Advanced-Settings-Page#ipluginsettingspage) | Exposes user-editable settings. |
 | `PluginSettingDescriptor` | [Settings Page](Advanced-Settings-Page#pluginsettingdescriptor) | One editable setting. |
 | `PluginSettingKind` | [Settings Page](Advanced-Settings-Page#pluginsettingkind) | Editor kind enum. |

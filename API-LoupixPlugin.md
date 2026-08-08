@@ -12,6 +12,7 @@ public abstract class LoupixPlugin
     public virtual  void Shutdown() { }
     public abstract IEnumerable<IPluginCommand> GetCommands();
     public virtual  IEnumerable<ISideStripProvider> GetSideStripProviders() => [];
+    public virtual  IEnumerable<IScreensaverProvider> GetScreensaverProviders() => [];
 }
 ```
 
@@ -44,6 +45,13 @@ Returns the [side-strip providers](Advanced-Side-Strips) this plugin contributes
 — renderers a user can bind to a Razer side display strip in plugin-override
 mode. Collected after `Initialize`, alongside `GetCommands`. Default returns
 none; override only if your plugin draws side strips.
+
+### `GetScreensaverProviders()`
+
+*Since 1.20.0.* Returns the [screensaver providers](Advanced-Screensaver) this
+plugin contributes — idle-triggered full-display animations a user can select in
+`Settings → Screensaver`. Collected after `Initialize`, alongside `GetCommands`.
+Default returns none.
 
 ### `GetCommandGroups()`
 

@@ -16,6 +16,7 @@
 - [Side strips](Advanced-Side-Strips)
 - [Exclusive mode](Advanced-Exclusive-Mode)
 - [Full-display renderer](Advanced-Full-Display-Renderer)
+- [Screensaver](Advanced-Screensaver)
 - [Settings page](Advanced-Settings-Page)
 
 **Operations**
