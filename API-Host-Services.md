@@ -105,6 +105,11 @@ if (states.Count >= 2)
 The visible state changes only when the plugin calls `SetActiveButtonState` —
 the host does not infer it from your command's execution.
 
+Since 1.21.0 a command can [declare the states it needs](Advanced-Command-States)
+instead of adapting to whatever the user built: the host then creates exactly
+those states, so `SetActiveButtonState` can address them by the name you
+declared and the guessing above becomes unnecessary.
+
 ## IPluginLogger
 
 ```csharp

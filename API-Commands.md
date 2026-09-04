@@ -377,6 +377,7 @@ public sealed class CommandDescriptor
     public string?          Description       { get; init; }
     public string?          ParameterTemplate { get; init; }
     public IReadOnlyList<CommandParameter> Parameters { get; init; } = [];
+    public IReadOnlyList<ButtonStateDescriptor> States { get; init; } = [];
     public bool             HiddenFromMenu    { get; init; }
 }
 
@@ -398,6 +399,7 @@ public sealed class CommandParameter(string name, Type parameterType)
 | `ParameterTemplate` | Placeholder rendered in the command builder, e.g. `({SceneName})`. Null when the command takes no parameters. |
 | `Parameters` | Positional parameter definitions in declaration order. Used by the command builder for editors/validation. |
 | `CommandParameter.DefaultValue` | Optional command-defined starting value, pre-filled by the host when the command is inserted into a sequence. Give adjustment commands (a volume or brightness step) a sensible default here instead of leaving the field blank. Null means no default. *(1.17.0)* |
+| `States` | The [button states this command declares](Advanced-Command-States), in order. Non-empty makes the host create exactly these states on any button the command is assigned to, lock state management in the editor and report the rendered state through `CommandContext.StateName`. Empty (the default) leaves states to the user. *(1.21.0)* |
 | `HiddenFromMenu` | When `true` the command is not listed as a plain leaf; it surfaces only through dynamic submenus built by [`IMenuContributor`](Advanced-Menus) (e.g. one entry per OBS scene). The command stays fully registered and executable. |
 
 ## CommandContext
@@ -410,6 +412,7 @@ public sealed class CommandContext
     public int?                   SourceIndex { get; init; }
     public DeviceInfo?            Device      { get; init; }
     public required IPluginHost   Host        { get; init; }
+    public string?                StateName   { get; init; }
 
     public IReadOnlyList<SequenceCommand> SequenceCommands { get; init; } = [];
 }
@@ -426,6 +429,7 @@ Everything a command needs at execution time.
 | `SourceIndex` | Identifier of the originating control when `Target` denotes an indexed source — rotary index for `RotaryEncoder`, touch slot for `TouchButton`, simple-button index for `SimpleButton`. `null` when the command was invoked from a chained command or from the CLI. Pair with [`IPluginHost.GetTouchSlotForRotary`](API-Host-Services#ipluginhost) to address the touch slot next to the rotary that fired. |
 | `Device` | The active device, or `null` if none. Mirrors `IPluginHost.ActiveDevice`. |
 | `Host` | The plugin's `IPluginHost`. Convenient when a command instance is shared across plugins or when you do not want to capture the host in a closure. |
+| `StateName` | The [button state](Advanced-Command-States) currently being rendered, for a command that declares its states. Set on the display/render path only — `null` on execution, on buttons without declared states, and for commands that declare none. *(1.21.0)* |
 | `SequenceCommands` | All commands of the button's `&&`-joined sequence, in order, **this** command first. Empty for single-command buttons. Only the first command of a sequence renders, so this is populated on the display/render path — use it to compose a tile from its siblings (one row or bar per command) instead of showing just your own value. *(1.15.0)* |
 
 ## ButtonTargets

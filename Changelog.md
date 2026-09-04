@@ -4,6 +4,41 @@ Release notes for `LoupixDeck.PluginSdk`. The version surfaced at runtime is
 [`SdkInfo.Version`](API-Reference#sdkinfo); the host enforces a major-version
 match against the value declared in `plugin.json` (`sdkVersion`).
 
+## 1.21.0
+
+A command can declare the **button states** it needs. The host materializes them
+when the command is assigned, locks state management in the editor (the layers
+inside each state stay the user's), keeps the button in external mode so a press
+never advances the state on its own, and tells the render call which state it is
+drawing. A plugin can finally address states by name instead of guessing at names
+the user chose.
+
+**New contract (additive — existing plugins unaffected)**
+
+| Type | Purpose |
+| --- | --- |
+| [`ButtonStateDescriptor`](Advanced-Command-States#declaring-the-states) | One declared state: `Name` (persisted — the id used by `SetActiveButtonState` and `CommandContext.StateName`) and an optional `Description` shown in the editor. |
+
+**[`CommandDescriptor`](API-Commands#commanddescriptor) additions**
+
+| Member | Purpose |
+| --- | --- |
+| `IReadOnlyList<ButtonStateDescriptor> States { get; init; } = []` | The states this command brings along, in order. Empty keeps the previous behaviour: states stay the user's. |
+
+**[`CommandContext`](API-Commands#commandcontext) additions**
+
+| Member | Purpose |
+| --- | --- |
+| `string? StateName { get; init; }` | The state being rendered; `null` on the execute path and for commands that declare no states. |
+
+Host behavior worth knowing: index 0 is the resting state and becomes the
+button's default; every generated state carries the same command, so there is no
+per-state action; all commands of a group must declare the same states, since the
+button is addressed by whichever one the user assigned; a command-owned layer
+lives in each state's own layer stack, and the host re-renders on a state switch
+instead of waiting for the poll tick; clearing or replacing the owning command
+asks the user whether the generated states are kept or discarded.
+
 ## 1.20.0
 
 Two new plugin render targets, closing out the animated-renderer API: a plugin

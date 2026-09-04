@@ -10,6 +10,10 @@ plugin output stays visually consistent with the core. For anything the
 primitives don't cover, [`DrawImage`](#images) blits bytes you rasterized
 yourself.
 
+A command that [declares its own button states](Advanced-Command-States) renders
+one canvas per state — branch on `CommandContext.StateName`; the result lands on
+that state's own layer stack.
+
 This replaces the older "return a PNG" model: render methods now **draw onto a
 canvas and return `bool`** — `true` when you drew, `false` to let the host fall
 back to its default rendering for that region.

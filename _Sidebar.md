@@ -13,6 +13,7 @@
 **Advanced**
 - [Dynamic menus](Advanced-Menus)
 - [Folder navigation](Advanced-Folders)
+- [Command states](Advanced-Command-States)
 - [Side strips](Advanced-Side-Strips)
 - [Exclusive mode](Advanced-Exclusive-Mode)
 - [Full-display renderer](Advanced-Full-Display-Renderer)
