@@ -39,6 +39,14 @@ lives in each state's own layer stack, and the host re-renders on a state switch
 instead of waiting for the poll tick; clearing or replacing the owning command
 asks the user whether the generated states are kept or discarded.
 
+**Also in this release**
+
+| Change | Purpose |
+| --- | --- |
+| [`ExclusiveRenderMode.None`](Advanced-Exclusive-Mode#none-input-without-pixels) | The host pushes no framebuffer at all while the provider owns the device: the page stays suppressed and input keeps flowing, but nothing is composited over what is on screen. Without it, a provider that returns no touch entries blanks the panel. Additive enum value. |
+| [`PluginSettingDescriptor.DefaultValue`](Advanced-Settings-Page#pluginsettingdescriptor) is now `object?` | The descriptor may omit a default; the host already read a missing default as `null`. Source-compatible — existing initializers keep compiling. |
+| The package multi-targets `net9.0` and `net10.0` | 1.20.0 was retargeted to `net10.0` only, which broke restore for plugins on `net9.0` (`NU1202`). Both frameworks are shipped again; the host resolves the `net10.0` asset. |
+
 ## 1.20.0
 
 Two new plugin render targets, closing out the animated-renderer API: a plugin

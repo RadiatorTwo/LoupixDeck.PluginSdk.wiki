@@ -155,7 +155,8 @@ public enum ExclusiveRenderMode
     FullScreen,  // 0 — composite all slots, one full-screen blit + DRAW
     Grid,        // 1 — every slot as its own 90x90 tile, no DRAW
     DirtyTiles,  // 2 — only the tiles whose content changed, no DRAW
-    SingleTile   // 3 — one slot (SingleTileSlot), no DRAW
+    SingleTile,  // 3 — one slot (SingleTileSlot), no DRAW
+    None         // 4 — the host pushes nothing at all (1.21.0)
 }
 ```
 
@@ -165,11 +166,26 @@ public enum ExclusiveRenderMode
 | `Grid` | All 15 slots as individual 90×90 framebuffers, no `DRAW`. | Full-grid content that changes a lot every frame. |
 | `DirtyTiles` | Only the slots whose **visible content changed** since the last frame, no `DRAW`. | Per-tile **live data** where just a few slots move each frame — telemetry HUDs, dashboards. |
 | `SingleTile` | One 90×90 slot (`SingleTileSlot`), no `DRAW`. | Streaming a GIF/video onto a single button. |
+| `None` *(1.21.0)* | Nothing. The host suppresses the page and routes input to you, but writes no pixels. | Takeovers whose pixels come from somewhere else, and input-only captures. |
 
 Rough throughput on a Loupedeck Live S (≈115 kbit serial): a single 90×90 tile
 reaches several hundred fps, while a full-screen blit tops out around ~44 fps.
 `DirtyTiles` gets you close to the single-tile number whenever only a handful of
 slots actually change.
+
+### None: input without pixels
+
+Every other mode composites your `BuildTouchEntries()` result over the display —
+so a provider that returns no entries blanks the whole panel. `None` is the way
+out: the host keeps the page suppressed and keeps routing hardware input to you,
+but sends no framebuffer, and whatever was last drawn stays on screen. The
+in-host display test uses it while it pushes its own test patterns.
+
+`BuildTouchEntries()` is still called each redraw and its result discarded, so
+return an empty list. `None` is not a route to raw pixels for a plugin: the SDK
+exposes framebuffer streaming only through the
+[full-display renderer](Advanced-Full-Display-Renderer), which owns the display
+itself and cannot run alongside exclusive mode.
 
 `RenderMode` and `SingleTileSlot` are read **per frame**, so you can switch
 strategy at runtime — e.g. `Grid` on entry, `DirtyTiles` once the view is steady.

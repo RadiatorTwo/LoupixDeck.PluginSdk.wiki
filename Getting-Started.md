@@ -16,9 +16,14 @@ command — clicking the assigned button writes a line to the host log.
 ## 1. Create the project
 
 ```powershell
-dotnet new classlib -n MyPlugin -f net9.0
+dotnet new classlib -n MyPlugin -f net10.0
 cd MyPlugin
 ```
+
+The package multi-targets `net9.0` and `net10.0`, so a plugin on either
+framework restores and loads. The host itself runs on `net10.0`; pick that for
+new plugins and keep existing `net9.0` ones as they are. *(Multi-targeting since
+1.21.0 — 1.20.0 was `net10.0`-only and failed to restore for `net9.0` plugins.)*
 
 ## 2. Reference the SDK
 
@@ -38,7 +43,7 @@ next to the `.csproj`:
 Then reference the package:
 
 ```powershell
-dotnet add package LoupixDeck.PluginSdk --version 1.12.*
+dotnet add package LoupixDeck.PluginSdk --version 1.21.*
 ```
 
 > **Important:** Do **not** copy the SDK DLL into your plugin's output folder.
@@ -152,7 +157,7 @@ your `.csproj`:
 dotnet build -c Release
 ```
 
-The output lands in `bin/Release/net9.0/` and contains both `MyPlugin.dll` and
+The output lands in `bin/Release/net10.0/` and contains both `MyPlugin.dll` and
 `plugin.json`.
 
 ## 6. Install into LoupixDeck
