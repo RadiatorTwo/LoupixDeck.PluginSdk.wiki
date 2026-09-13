@@ -4,6 +4,27 @@ Release notes for `LoupixDeck.PluginSdk`. The version surfaced at runtime is
 [`SdkInfo.Version`](API-Reference#sdkinfo); the host enforces a major-version
 match against the value declared in `plugin.json` (`sdkVersion`).
 
+## 1.22.0
+
+The host tells a plugin the real key grid of the device it is driving.
+[`FolderLayout`](Advanced-Folders#folderlayout) hard-codes a 5×3 grid, which is
+wrong on the three supported 4×3 models — a folder provider that fills more
+than a handful of slots would paint into non-existent or side-strip slots.
+`FolderLayout` keeps its current values unchanged for source compatibility;
+existing plugins that only use it for the first few slots are unaffected.
+
+**New contract (additive — existing plugins unaffected)**
+
+| Type | Purpose |
+| --- | --- |
+| [`FolderGridInfo`](Advanced-Folders#foldergridinfo) | `Columns`, `Rows`, `BackSlotIndex` of the active device, plus `TotalSlots` and a `SlotForIndex` helper that fills the grid in reading order around the back slot. |
+
+**[`IPluginHost`](API-Host-Services#ipluginhost) additions**
+
+| Member | Purpose |
+| --- | --- |
+| `FolderGridInfo FolderGrid { get; }` | The active device's real grid. A folder provider that addresses more than a handful of slots should read this instead of the `FolderLayout` constants. |
+
 ## 1.21.0
 
 A command can declare the **button states** it needs. The host materializes them

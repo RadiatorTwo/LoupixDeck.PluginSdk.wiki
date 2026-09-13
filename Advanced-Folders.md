@@ -89,6 +89,32 @@ The grid is 5 columns × 3 rows = 15 slots. Slot 10 is reserved for the
 host-drawn back button — do not put a `FolderEntry` there; it will be
 overdrawn. Slots 0–9 and 11–14 are yours.
 
+These are the values of a 5×3 device and are kept for source compatibility;
+three of the supported models are 4×3, where slots 12–14 don't exist. A
+provider that fills more than a handful of slots must take its geometry from
+[`IPluginHost.FolderGrid`](API-Host-Services#ipluginhost) instead — see
+`FolderGridInfo` below.
+
+## FolderGridInfo
+
+```csharp
+public sealed record FolderGridInfo(int Columns, int Rows, int BackSlotIndex)
+{
+    public int TotalSlots => Columns * Rows;
+    public int SlotForIndex(int entryIndex);
+}
+```
+
+Key grid of the device the host is actually driving, read from
+`host.FolderGrid`. *(1.22.0)*
+
+| Member | Notes |
+|---|---|
+| `Columns`, `Rows` | The device's real grid dimensions — 5×3 or 4×3 depending on the model. |
+| `BackSlotIndex` | Reserved slot for the host-drawn back button on this device. |
+| `TotalSlots` | Addressable slots; entries outside this range are dropped by the host. |
+| `SlotForIndex(entryIndex)` | Fills the grid in reading order, skipping the reserved back slot, and stops when the grid is full. Returns the slot index for the *n*-th entry, or `-1` when it does not fit. Use this instead of hand-rolling the skip-the-back-slot loop — every provider written before 1.22.0 did that by hand against a back slot that is no longer a constant. |
+
 ## RotaryOverride
 
 ```csharp
