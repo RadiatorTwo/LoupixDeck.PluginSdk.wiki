@@ -10,8 +10,13 @@ The host tells a plugin the real key grid of the device it is driving.
 [`FolderLayout`](Advanced-Folders#folderlayout) hard-codes a 5×3 grid, which is
 wrong on the three supported 4×3 models — a folder provider that fills more
 than a handful of slots would paint into non-existent or side-strip slots.
-`FolderLayout` keeps its current values unchanged for source compatibility;
-existing plugins that only use it for the first few slots are unaffected.
+`FolderLayout` keeps its current values unchanged for source compatibility. On
+a 4×3 device the real back slot is 8, not `FolderLayout.BackSlotIndex` (10):
+an entry a provider places at slot 8 is dropped (the host draws its back
+button there), slot 10 is just an ordinary empty key, and slots 12-14 are
+dropped by the host outright — before 1.22 those slots corrupted the side
+strips, and slot 14 threw. A provider filling more than 8 slots should switch
+to [`IPluginHost.FolderGrid`](API-Host-Services#ipluginhost).
 
 **New contract (additive — existing plugins unaffected)**
 
