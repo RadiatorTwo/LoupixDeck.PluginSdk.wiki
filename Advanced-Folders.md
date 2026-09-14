@@ -170,14 +170,16 @@ internal sealed class ScenePickerFolder(Func<IPluginHost> hostAccessor) : Folder
 
     public override IReadOnlyList<FolderEntry> BuildEntries()
     {
+        FolderGridInfo grid = hostAccessor().FolderGrid;
         var entries = new List<FolderEntry>();
-        for (int i = 0; i < _scenes.Count && i < FolderLayout.TotalSlots; i++)
+        for (int i = 0; i < _scenes.Count; i++)
         {
-            if (i == FolderLayout.BackSlotIndex) continue;
-            var scene = _scenes[i];
+            int slot = grid.SlotForIndex(i);
+            if (slot < 0) break;          // grid full
+            string scene = _scenes[i];
             entries.Add(new FolderEntry
             {
-                SlotIndex = i,
+                SlotIndex = slot,
                 Text      = scene,
                 BackColor = PluginColor.FromRgb(40, 40, 80),
                 OnPress   = () => ObsClient.SwitchSceneAsync(scene)

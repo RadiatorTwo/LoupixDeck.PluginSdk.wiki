@@ -13,6 +13,7 @@ interfaces, and a few value types. Everything lives in the
 | `IPluginCommand` | [Commands](API-Commands#ipluginCommand) | A single user-assignable action. |
 | `CommandDescriptor` | [Commands](API-Commands#commanddescriptor) | Declarative command metadata (name, group, parameters). |
 | `CommandParameter` | [Commands](API-Commands#commanddescriptor) | One positional parameter on a `CommandDescriptor` — name + CLR type. |
+| `ButtonStateDescriptor` | [Command States](Advanced-Command-States#declaring-the-states) | One button state a command declares in `CommandDescriptor.States` (1.21.0). |
 | `CommandContext` | [Commands](API-Commands#commandcontext) | Execution context (parameters, target, device, host, sequence siblings). |
 | `SequenceCommand` | [Commands](API-Commands#commandcontext) | One command of the button's `&&`-joined sequence (name + parsed parameters). |
 | `ButtonTargets` | [Commands](API-Commands#buttontargets) | Flags enum filtering which button types accept the command. |
@@ -53,7 +54,8 @@ interfaces, and a few value types. Everything lives in the
 | `IFolderProvider` | [Folder Navigation](Advanced-Folders#ifolderprovider) | Supplies a folder view on the touch screen. |
 | `FolderProviderBase` | [Folder Navigation](Advanced-Folders#folderproviderbase) | Convenience base class. |
 | `FolderEntry` | [Folder Navigation](Advanced-Folders#folderentry) | A single grid slot in a folder. |
-| `FolderLayout` | [Folder Navigation](Advanced-Folders#folderlayout) | Grid geometry constants. |
+| `FolderLayout` | [Folder Navigation](Advanced-Folders#folderlayout) | 5×3 grid geometry constants, kept for source compatibility. |
+| `FolderGridInfo` | [Folder Navigation](Advanced-Folders#foldergridinfo) | Real key grid of the active device, from `IPluginHost.FolderGrid` (1.22.0). |
 | `RotaryOverride` | [Folder Navigation](Advanced-Folders#rotaryoverride) | Per-encoder behavior while a folder is open. |
 | `IExclusiveModeProvider` | [Exclusive Mode](Advanced-Exclusive-Mode#iexclusivemodeprovider) | Device takeover (HUD, screensaver, video). |
 | `ExclusiveControlScope` | [Exclusive Mode](Advanced-Exclusive-Mode#selective-control-override-scope) | Flags enum selecting which control categories a provider overrides; the rest keep their normal assignments. |
