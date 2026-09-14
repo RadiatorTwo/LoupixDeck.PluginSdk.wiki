@@ -143,10 +143,13 @@ In the `.csproj`:
 
 ## Releasing
 
-There is no central plugin registry yet. Typical release flow:
+Plugins reach users through the in-app [Plugin Store](Plugin-Store). Release flow:
 
-1. Bump `PluginMetadata.Version` and the `<Version>` in the `.csproj`.
-2. `dotnet build -c Release`.
-3. Zip the `bin/Release/<tfm>/` folder (without the SDK DLL).
-4. Publish the zip as a GitHub Release on the plugin's own repo and tell users
-   to extract it into `<plugin root>/<id>/`.
+1. Bump `PluginMetadata.Version`, `version` in `plugin.json` and the `<Version>` in the `.csproj`.
+2. Publish a GitHub release tagged `v<version>` on the plugin's own repo.
+3. The [release workflow](Plugin-Store#release-workflow) builds the plugin and
+   attaches the store package, `plugin.json` and `SHA256SUMS`.
+4. First release only: add the plugin to the [catalog](Plugin-Store#getting-listed).
+
+Users can still install a zip by hand (**Settings → Plugins → Install from zip**)
+or extract it into `<plugin root>/<id>/`.

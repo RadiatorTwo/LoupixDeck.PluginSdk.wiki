@@ -4,6 +4,20 @@ Release notes for `LoupixDeck.PluginSdk`. The version surfaced at runtime is
 [`SdkInfo.Version`](API-Reference#sdkinfo); the host enforces a major-version
 match against the value declared in `plugin.json` (`sdkVersion`).
 
+## Unreleased
+
+Plugins are distributed through the in-app [Plugin Store](Plugin-Store) instead
+of being bundled with LoupixDeck. No public SDK surface changed; existing
+plugins load unchanged.
+
+**Distribution**
+
+| Item | Purpose |
+| --- | --- |
+| [`plugin-release.yml`](Plugin-Store#release-workflow) | Reusable workflow in the SDK repository: builds a plugin and attaches `<id>-<version>-<platform>.zip`, `plugin.json` and `SHA256SUMS` to its GitHub release. |
+| [`plugin-store.json`](Plugin-Store#getting-listed) | Curated catalog in the LoupixDeck repository; only listed plugins appear in the store. |
+| [Compatibility](Plugin-Store#compatibility) | The store offers a release only when its `sdkVersion` is not newer than the host's `SdkInfo.Version`. The loader keeps the major-version rule. |
+
 ## 1.22.0
 
 The host tells a plugin the real key grid of the device it is driving.

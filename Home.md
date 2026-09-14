@@ -30,6 +30,7 @@ directory, and is loaded dynamically at startup.
   - [Settings Page](Advanced-Settings-Page) — `IPluginSettingsPage`, schema, actions
 - Operations
   - [Packaging & Distribution](Packaging-and-Distribution)
+  - [Plugin Store](Plugin-Store) — catalog entry, release format, release workflow
   - [Debugging](Debugging)
 
 ## Plugin lifecycle at a glance

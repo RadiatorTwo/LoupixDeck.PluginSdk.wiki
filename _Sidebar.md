@@ -22,6 +22,7 @@
 
 **Operations**
 - [Packaging & distribution](Packaging-and-Distribution)
+- [Plugin Store](Plugin-Store)
 - [Debugging](Debugging)
 
 **Release notes**
