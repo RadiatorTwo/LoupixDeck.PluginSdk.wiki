@@ -7,6 +7,25 @@ a CPU/GPU sensor dashboard.
 
 A plugin opens a folder by calling `host.OpenFolder(provider)`.
 
+## Plugin menus and custom folders
+
+The LoupixDeck UI calls a plugin-supplied folder a **Plugin Menu**. The name **Folder** belongs to
+the host's own *custom folders*: persistent, user-created button layouts that users manage in the
+folder panel and link to keys. The two are separate mechanisms and `IFolderProvider` is unaffected:
+
+| | Plugin Menu (`IFolderProvider`) | Custom folder |
+|---|---|---|
+| Owner | Plugin, built at runtime | User, saved in the workspace |
+| Content | `FolderEntry` slots from `BuildEntries()` | Ordinary touch buttons with commands |
+| Back slot | Host-drawn at `BackSlotIndex` | Host-drawn at the same `BackSlotIndex` |
+
+How they interact on one device:
+
+- A Plugin Menu opened while a custom folder is shown overlays it; closing the menu shows the
+  custom folder again.
+- Opening a custom folder closes any open Plugin Menu first.
+- `System.GoHomeWorkspace` closes both.
+
 ## IFolderProvider
 
 ```csharp
