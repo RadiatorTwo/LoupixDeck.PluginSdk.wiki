@@ -18,6 +18,12 @@ command names and ship a release whenever a plugin changed one.
 Override `GetDialPresets()` on your `LoupixPlugin`. The default returns none, so
 an existing plugin needs no change.
 
+**It is called every time a preset surface is built**, not once per load, so the
+list may follow live state — one preset per device, per scene, per sensor. It is
+synchronous and the host applies no timeout, unlike
+[`GetMenuNodes`](Advanced-Menus): return promptly and keep anything expensive
+behind a cache of your own.
+
 ```csharp
 public override IEnumerable<DialPresetDescriptor> GetDialPresets()
 {
@@ -70,8 +76,36 @@ two slots and keeps whatever the third had, which is how a "page through" preset
 avoids clobbering a press binding the user chose themselves.
 
 Prefer parameter values that mean the same thing on every machine. A sentinel
-like `@foreground` above, or no parameter at all, travels; a device id or a
-window handle captured on your machine does not.
+like `@foreground` above, or no parameter at all, travels; a device id captured
+on your machine does not — which is fine for a preset you *generate* from that
+device, and wrong for a preset you hard-code.
+
+## One preset per thing
+
+Because the list is re-read, the natural shape for a plugin that owns devices is
+one preset per device, generated:
+
+```csharp
+public override IEnumerable<DialPresetDescriptor> GetDialPresets()
+{
+    // "the speakers I am listening on" — a sentinel the command resolves at
+    // execution time, so it survives the user switching their default output.
+    yield return VolumePreset("master-volume", "Master volume", "@default");
+
+    foreach (AudioEndpointInfo ep in _audio.GetEndpoints(AudioEndpointKind.Render))
+        yield return VolumePreset($"output-{ep.Id}", _aliases.Resolve(ep), ep.Id);
+}
+```
+
+Derive each `Id` from the thing's own stable id, never from its index or its
+display name: the user renames a device, or it comes back in a different order,
+and the preset must stay the same preset. A device that disappears simply stops
+being yielded — nothing else is needed, and dials already configured from its
+preset keep their commands.
+
+Enumerating live state can fail. Catch it and yield what you have: the host
+treats a throwing `GetDialPresets()` as no presets at all, which is a poor
+trade for one unreachable device.
 
 ## Validation
 

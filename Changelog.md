@@ -38,7 +38,7 @@ is a reusable entry in the host's preset lists, and neither replaces the other.
 | Type / member | Purpose |
 | --- | --- |
 | [`DialPresetDescriptor`](Advanced-Dial-Presets#defining-one) | One contributed preset: `Id`, `Name`, optional `Glyph`, and `Actions` mapping each `RotaryAction` to a `MenuCommandRef`. Reuses `MenuCommandRef`, so a preset's actions carry command parameters exactly as a rotary group's do. An action left out leaves that encoder slot untouched. |
-| [`LoupixPlugin.GetDialPresets()`](API-LoupixPlugin#getdialpresets) | Virtual, returns none by default. Collected after `Initialize`, re-read on every enable, disable and reload. |
+| [`LoupixPlugin.GetDialPresets()`](API-LoupixPlugin#getdialpresets) | Virtual, returns none by default. Read every time a preset surface is built, so the set may follow live state — [one preset per device](Advanced-Dial-Presets#one-preset-per-thing). Synchronous and untimed: return promptly. |
 
 **Host behavior**
 

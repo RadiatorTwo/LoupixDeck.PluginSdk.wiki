@@ -44,9 +44,11 @@ folder view).
 
 *Since 1.23.0.* Returns the [dial presets](Advanced-Dial-Presets) this plugin
 contributes — ready-made rotary configurations listed next to the host's own,
-which the user applies in one step. Collected after `Initialize`, alongside
-`GetCommands`, and re-read whenever the plugin is enabled, disabled or reloaded.
-Default returns none.
+which the user applies in one step. Default returns none.
+
+Called every time a preset surface is built, not once per load, so the list may
+follow live state — one preset per device, per scene, per sensor. It is
+synchronous and untimed: return promptly and cache anything expensive yourself.
 
 The host validates each descriptor and drops the ones it cannot offer, so an
 invalid preset never keeps the plugin from loading. Contributed presets are
