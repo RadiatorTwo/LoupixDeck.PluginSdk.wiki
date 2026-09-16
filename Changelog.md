@@ -20,6 +20,34 @@ plugins load unchanged.
 | [Validation](Plugin-Store#validation) | A pull request touching the catalog is checked against a JSON schema and against the real packages: the checksum, the `plugin.json` inside the zip, and a version newer than the published one. |
 | [Compatibility](Plugin-Store#compatibility) | The store offers a release only when `release.sdkVersion` is not newer than the host's `SdkInfo.Version` and a package exists for the running OS. The loader keeps the major-version rule. |
 
+## 1.23.0
+
+A plugin can contribute its own dial presets. Built-in dial presets lived in the
+host, so a ready-to-use rotary configuration for a plugin's commands had to be
+added there — the host had to know plugin-specific command names, a preset
+change needed a host release, and removing a plugin left its preset behind.
+[`GetDialPresets()`](API-LoupixPlugin#getdialpresets) moves ownership to the
+plugin that owns the commands. Additive: a plugin that does not override it
+loads and behaves exactly as before, and
+[`MenuNode.RotaryGroup`](Advanced-Menus#rotarygroup-assigning-a-whole-encoder-at-once)
+is unchanged — a rotary group is one node of the plugin's command tree, a preset
+is a reusable entry in the host's preset lists, and neither replaces the other.
+
+**New contract (additive — existing plugins unaffected)**
+
+| Type / member | Purpose |
+| --- | --- |
+| [`DialPresetDescriptor`](Advanced-Dial-Presets#defining-one) | One contributed preset: `Id`, `Name`, optional `Glyph`, and `Actions` mapping each `RotaryAction` to a `MenuCommandRef`. Reuses `MenuCommandRef`, so a preset's actions carry command parameters exactly as a rotary group's do. An action left out leaves that encoder slot untouched. |
+| [`LoupixPlugin.GetDialPresets()`](API-LoupixPlugin#getdialpresets) | Virtual, returns none by default. Collected after `Initialize`, re-read on every enable, disable and reload. |
+
+**Host behavior**
+
+| Item | Purpose |
+| --- | --- |
+| [Validation](Advanced-Dial-Presets#validation) | A descriptor that is blank, duplicated, or names a command that is not registered or not rotary-capable is dropped. A plugin that throws while listing loses its presets, not its load. |
+| [Where they appear](Advanced-Dial-Presets#in-the-host-ui) | The encoder's *Presets* submenu and the action panel's *Dial presets* tab, both grouped under the plugin's name, drag and drop included. Presets appear and disappear with the plugin, per device, without a restart. |
+| [Read-only](Advanced-Dial-Presets#in-the-host-ui) | The user can apply a contributed preset but not rename, edit or delete it. Applying is a one-shot copy: the dial keeps no reference to the preset. |
+
 ## 1.22.0
 
 The host tells a plugin the real key grid of the device it is driving.

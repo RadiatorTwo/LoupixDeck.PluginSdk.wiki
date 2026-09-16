@@ -82,6 +82,12 @@ new MenuNode
   individual commands stay available for separate assignment, so nothing is lost
   for users who want a different layout.
 
+A group node lives in *your* branch of the command tree and is rebuilt on every
+menu request, so it can list live state. For a fixed, named configuration that
+belongs in the host's own preset lists instead, see
+[dial presets](Advanced-Dial-Presets) — the two are complementary, not
+alternatives.
+
 ## Pattern: hide the command from the flat list
 
 Dynamic submenu commands almost always set `HiddenFromMenu = true` on their

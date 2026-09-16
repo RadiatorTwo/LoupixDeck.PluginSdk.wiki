@@ -50,6 +50,7 @@ interfaces, and a few value types. Everything lives in the
 | `IMenuContributor` | [Dynamic Menus](Advanced-Menus) | Contributes dynamically built submenu entries. |
 | `MenuNode` | [Dynamic Menus](Advanced-Menus#menunode) | Folder, leaf or rotary-group node in a dynamic submenu. |
 | `RotaryAction` / `MenuCommandRef` | [Dynamic Menus](Advanced-Menus#rotarygroup-assigning-a-whole-encoder-at-once) | Encoder slot (left / right / press) and the command reference bound to it by a rotary command group. |
+| `DialPresetDescriptor` | [Dial Presets](Advanced-Dial-Presets) | A ready-made rotary configuration the plugin contributes to the host's dial-preset lists (1.23.0). |
 | `CommandGroupDescriptor` / `CommandGroupSection` | [LoupixPlugin](API-LoupixPlugin#getcommandgroups) | Card metadata for a command category in the command picker. |
 | `IFolderProvider` | [Folder Navigation](Advanced-Folders#ifolderprovider) | Supplies a folder view on the touch screen. |
 | `FolderProviderBase` | [Folder Navigation](Advanced-Folders#folderproviderbase) | Convenience base class. |
@@ -76,7 +77,7 @@ interfaces, and a few value types. Everything lives in the
 ```csharp
 public static class SdkInfo
 {
-    public static readonly Version Version = new(1, 19, 0);
+    public static readonly Version Version = new(1, 23, 0);
 }
 ```
 

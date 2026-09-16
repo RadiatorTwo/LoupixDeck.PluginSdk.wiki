@@ -39,13 +39,13 @@ to that file.
   "repository": "you/LoupixDeck.Plugin.MyPlugin",
   "icon": "https://raw.githubusercontent.com/you/LoupixDeck.Plugin.MyPlugin/master/icon.png",
   "platforms": [ "Windows", "Linux" ],
-  "minSdkVersion": "1.22.0",
+  "minSdkVersion": "1.23.0",
   "commandPrefixes": [ "MyPlugin." ],
   "release": {
     "version": "1.4.0",
     "tag": "v1.4.0",
     "publishedAt": "2026-09-16T10:00:00Z",
-    "sdkVersion": "1.22",
+    "sdkVersion": "1.23",
     "releaseNotesUrl": "https://github.com/you/LoupixDeck.Plugin.MyPlugin/releases/tag/v1.4.0",
     "packages": [
       {
@@ -158,7 +158,7 @@ artifact as `store-entry.json`:
   "version": "1.4.0",
   "tag": "v1.4.0",
   "publishedAt": "2026-09-16T10:00:00Z",
-  "sdkVersion": "1.22",
+  "sdkVersion": "1.23",
   "releaseNotesUrl": "https://github.com/you/LoupixDeck.Plugin.MyPlugin/releases/tag/v1.4.0",
   "packages": [ { "platform": "any", "fileName": "…", "downloadUrl": "…", "sha256": "…" } ]
 }

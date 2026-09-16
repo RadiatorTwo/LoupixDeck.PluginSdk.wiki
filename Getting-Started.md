@@ -125,7 +125,7 @@ which DLL to load:
   "id": "hello",
   "name": "Hello Plugin",
   "version": "1.0.0",
-  "sdkVersion": "1.12",
+  "sdkVersion": "1.23",
   "entryAssembly": "MyPlugin.dll",
   "platform": "Windows"
 }

@@ -12,6 +12,7 @@
 
 **Advanced**
 - [Dynamic menus](Advanced-Menus)
+- [Dial presets](Advanced-Dial-Presets)
 - [Folder navigation](Advanced-Folders)
 - [Command states](Advanced-Command-States)
 - [Side strips](Advanced-Side-Strips)

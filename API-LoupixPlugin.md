@@ -11,6 +11,7 @@ public abstract class LoupixPlugin
     public virtual  void Initialize(IPluginHost host) { }
     public virtual  void Shutdown() { }
     public abstract IEnumerable<IPluginCommand> GetCommands();
+    public virtual  IEnumerable<DialPresetDescriptor> GetDialPresets() => [];
     public virtual  IEnumerable<ISideStripProvider> GetSideStripProviders() => [];
     public virtual  IEnumerable<IScreensaverProvider> GetScreensaverProviders() => [];
 }
@@ -38,6 +39,18 @@ plugin is then treated as failed and its commands are not registered. Use
 Returns all commands the plugin contributes. Called once per load. Yielding
 zero commands is legal (e.g. a plugin that only contributes settings or a
 folder view).
+
+### `GetDialPresets()`
+
+*Since 1.23.0.* Returns the [dial presets](Advanced-Dial-Presets) this plugin
+contributes — ready-made rotary configurations listed next to the host's own,
+which the user applies in one step. Collected after `Initialize`, alongside
+`GetCommands`, and re-read whenever the plugin is enabled, disabled or reloaded.
+Default returns none.
+
+The host validates each descriptor and drops the ones it cannot offer, so an
+invalid preset never keeps the plugin from loading. Contributed presets are
+read-only for the user.
 
 ### `GetSideStripProviders()`
 
