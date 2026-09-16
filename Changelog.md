@@ -15,8 +15,10 @@ plugins load unchanged.
 | Item | Purpose |
 | --- | --- |
 | [`plugin-release.yml`](Plugin-Store#release-workflow) | Reusable workflow in the SDK repository: builds a plugin and attaches `<id>-<version>-<platform>.zip`, `plugin.json` and `SHA256SUMS` to its GitHub release. |
-| [`plugin-store.json`](Plugin-Store#getting-listed) | Curated catalog in the LoupixDeck repository; only listed plugins appear in the store. |
-| [Compatibility](Plugin-Store#compatibility) | The store offers a release only when its `sdkVersion` is not newer than the host's `SdkInfo.Version`. The loader keeps the major-version rule. |
+| [`plugin-store.json`](Plugin-Store#getting-listed) | Curated catalog in the LoupixDeck repository; only listed plugins appear in the store. Schema 2 carries the published `release` of every plugin — version, tag, `sdkVersion` and one package per platform with its download URL and SHA-256 — so a refresh is a single request and versions are compared locally. Nothing is discovered by asking a plugin repository any more. |
+| [`store-entry.json`](Plugin-Store#getting-the-store-entry) | A release run prints the plugin's catalog entry to the job summary and keeps it in the build artifact. Paste it into a pull request against `plugin-store.json`; there is no bot and no token. |
+| [Validation](Plugin-Store#validation) | A pull request touching the catalog is checked against a JSON schema and against the real packages: the checksum, the `plugin.json` inside the zip, and a version newer than the published one. |
+| [Compatibility](Plugin-Store#compatibility) | The store offers a release only when `release.sdkVersion` is not newer than the host's `SdkInfo.Version` and a package exists for the running OS. The loader keeps the major-version rule. |
 
 ## 1.22.0
 

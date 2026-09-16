@@ -1,19 +1,24 @@
 # Plugin Store
 
 LoupixDeck installs, updates and removes plugins from inside the app
-(**Settings → Plugin Store**). There is no plugin server: the store reads a
-curated list from the LoupixDeck repository and fetches each plugin's builds
-from the **GitHub Releases of the plugin's own repository**.
+(**Settings → Plugin Store**). There is no plugin server: the store reads one
+curated list from the LoupixDeck repository, and that list already says which
+version every plugin is at and where its package lies.
 
 ```
-plugin-store.json (LoupixDeck repo)  ──►  which plugins exist, where they live
-        │
+plugin-store.json (LoupixDeck repo)  ──►  which plugins exist, their published version,
+        │                                 package URL and checksum — one request
         ▼
-GitHub Releases (plugin repo)        ──►  versions, packages, checksums, release notes
+GitHub Releases (plugin repo)        ──►  the package itself, on install or update only
         │
         ▼
 <config dir>/plugins/<id>/           ──►  installed, loaded live when possible
 ```
+
+A refresh is that single download, whether the list holds ten plugins or a
+thousand, and the versions are compared locally. A plugin's own repository is
+reached only when you actually install or update: for the package, and for the
+release notes shown while the confirmation dialog is already open.
 
 Plugins copied into the plugin folder by hand keep loading as before. The store
 shows them as *manually installed* and never updates them.
@@ -35,37 +40,75 @@ to that file.
   "icon": "https://raw.githubusercontent.com/you/LoupixDeck.Plugin.MyPlugin/master/icon.png",
   "platforms": [ "Windows", "Linux" ],
   "minSdkVersion": "1.22.0",
-  "commandPrefixes": [ "MyPlugin." ]
+  "commandPrefixes": [ "MyPlugin." ],
+  "release": {
+    "version": "1.4.0",
+    "tag": "v1.4.0",
+    "publishedAt": "2026-09-16T10:00:00Z",
+    "sdkVersion": "1.22",
+    "releaseNotesUrl": "https://github.com/you/LoupixDeck.Plugin.MyPlugin/releases/tag/v1.4.0",
+    "packages": [
+      {
+        "platform": "any",
+        "fileName": "myplugin-1.4.0-any.zip",
+        "downloadUrl": "https://github.com/you/LoupixDeck.Plugin.MyPlugin/releases/download/v1.4.0/myplugin-1.4.0-any.zip",
+        "sha256": "…"
+      }
+    ]
+  }
 }
 ```
+
+The file itself carries `"schemaVersion": 2`, which is what makes `release`
+required. An entry without one is listed but never offered — the app does not
+fall back to searching the repository for versions.
 
 | Field | Notes |
 |---|---|
 | `id` | Must equal `id` in the plugin's `plugin.json`. Stable forever — it is how installs, updates and config references match. Required. |
-| `repository` | `owner/name` of the GitHub repository whose releases are the plugin's versions. Required. |
+| `repository` | `owner/name` of the GitHub repository the release lives in. Required. |
 | `name`, `description`, `author` | Shown in the store list. |
 | `icon` | Optional HTTPS URL of a square PNG. |
 | `platforms` | `Windows` and/or `Linux`. Empty means both. The store hides a plugin whose platforms don't include the running OS. |
-| `minSdkVersion` | Informational. Every release is checked against its own `plugin.json` (see [Compatibility](#compatibility)). |
+| `minSdkVersion` | Informational. What decides whether a release loads is `release.sdkVersion` (see [Compatibility](#compatibility)). |
 | `commandPrefixes` | Optional. Prefixes of your `CommandName`s. Lets the host recognise buttons that use your commands on a machine where the plugin was never installed, e.g. from an imported config, and offer the store instead of treating them as shell commands. |
+| `release` | The published version. Required. |
+
+| `release` field | Notes |
+|---|---|
+| `version` | Plain `major.minor.patch`, equal to `version` in the package's `plugin.json`. Required. |
+| `tag` | The GitHub tag, always `v<version>`. Required. |
+| `publishedAt` | ISO-8601 UTC timestamp of the release. |
+| `sdkVersion` | Copied from the package's `plugin.json`; decides which LoupixDeck versions are offered this release. Required. |
+| `releaseNotesUrl` | Release page, shown when the notes themselves cannot be loaded. |
+| `packages` | One entry per platform build: either a single `any`, or one or both of `windows` and `linux`. Required, at least one. |
+| `packages[].platform` | `windows`, `linux` or `any` — the suffix of the zip. |
+| `packages[].fileName` | `<id>-<version>-<platform>.zip`. |
+| `packages[].downloadUrl` | The release asset, `https://github.com/<repository>/releases/download/<tag>/<fileName>`. |
+| `packages[].sha256` | Lower-case hex SHA-256 of that asset. A download that does not match is refused. |
+
+You do not write this by hand: the [release workflow](#release-workflow) prints
+the whole `release` object for you. A pull request touching the file is
+[validated automatically](#validation).
 
 ## Release format
 
-Every **stable** GitHub release (not a draft, not a pre-release) with a tag
-`vX.Y.Z` is a candidate. It must carry three assets:
+A release is published under a tag `vX.Y.Z` and carries three assets. They are
+what the store entry points at and what the validation checks; the store itself
+never browses your releases looking for them.
 
 | Asset | Content |
 |---|---|
 | `<id>-<version>-<platform>.zip` | `plugin.json` and the plugin files at the zip root. `<platform>` is `windows`, `linux` or `any`. |
-| `plugin.json` | The same manifest, as a separate file, so the store can check compatibility without downloading the zip. |
-| `SHA256SUMS` | `sha256sum` output covering the zip. The store verifies the download against it before unpacking and refuses a mismatch. |
+| `plugin.json` | The same manifest, as a separate file, so the entry can be filled in and checked without unpacking the zip. |
+| `SHA256SUMS` | `sha256sum` output covering the zip. Its hash becomes `packages[].sha256`, and the app verifies every download against it before unpacking. |
 
 Rules:
 
 - `version` in `plugin.json` must be plain `major.minor.patch` and match the tag (`v1.4.0` ↔ `"1.4.0"`).
-- The store looks for `-windows.zip` / `-linux.zip` first, then `-any.zip`.
-- A release missing one of the assets, or whose `plugin.json` `id` differs from the catalog, is skipped.
-- The release body is shown as the release notes (Markdown) before install and update.
+- Of the packages listed in the entry, the app takes the one for the running OS, else `any`.
+- A plugin that ships separate Windows and Linux builds lists both under `packages`.
+- The release body is shown as the release notes before install and update, read on demand for that one version. When it cannot be read, the dialog links `releaseNotesUrl` instead and the install still proceeds.
 
 ## Release workflow
 
@@ -103,14 +146,58 @@ only produces the files as a build artifact.
 The package content is the build output minus `*.pdb`, `*.runtimeconfig.json`
 and `LoupixDeck.PluginSdk.dll`, plus `plugin.json`.
 
+### Getting the store entry
+
+Publishing the release is only half of it: users see the new version once
+`plugin-store.json` names it. The same workflow run writes that entry for you —
+it appears in the run's **job summary** as a JSON block, and in the build
+artifact as `store-entry.json`:
+
+```json
+{
+  "version": "1.4.0",
+  "tag": "v1.4.0",
+  "publishedAt": "2026-09-16T10:00:00Z",
+  "sdkVersion": "1.22",
+  "releaseNotesUrl": "https://github.com/you/LoupixDeck.Plugin.MyPlugin/releases/tag/v1.4.0",
+  "packages": [ { "platform": "any", "fileName": "…", "downloadUrl": "…", "sha256": "…" } ]
+}
+```
+
+Paste it as the `release` of your plugin's entry in
+[`plugin-store.json`](https://github.com/RadiatorTwo/LoupixDeck/blob/master/plugin-store.json)
+and open a pull request. If your plugin ships a Windows *and* a Linux package,
+each run emits one — merge both into the same `packages` array.
+
+There is no bot and no token: nothing in your repository can write to the
+LoupixDeck repository, so the pull request is yours to open.
+
+### Validation
+
+A pull request that touches `plugin-store.json` is checked before it can be
+merged, against `plugin-store.schema.json` in the same repository and then
+against the real packages. For every entry whose `release` the pull request
+changes:
+
+- the file is valid JSON, `schemaVersion` is `2`, and every required field is present and well-formed (semantic version, known platform, 64 hex digits of SHA-256, `https://` URLs);
+- plugin ids are unique;
+- `tag` is `v<version>`, and `fileName`, `downloadUrl` and `releaseNotesUrl` follow from the repository, tag and version;
+- the package downloads, and its SHA-256 matches the entry;
+- the `plugin.json` inside the package has the same `id`, `version` and `sdkVersion` as the entry;
+- the version is newer than the one already published for that plugin.
+
+Entries the pull request leaves untouched are not downloaded again.
+
 ## Compatibility
 
-A release is offered only when its `plugin.json` passes both checks:
+A release is offered only when both hold:
 
-- `sdkVersion` has the host's major version **and is not newer** than the host's
-  [`SdkInfo.Version`](API-Reference#sdkinfo). A plugin built against 1.22 is not
-  offered to a host on 1.21 — it could call members that host doesn't have.
-- `platform` matches the running OS.
+- `release.sdkVersion` has the host's major version **and is not newer** than the
+  host's [`SdkInfo.Version`](API-Reference#sdkinfo). A plugin built against 1.22
+  is not offered to a host on 1.21 — it could call members that host doesn't have.
+- `packages` contains a build for the running OS, or an `any` build.
+
+Both are read straight from the store entry, so the check costs no request.
 
 When only a newer release fails the SDK check, the store says the plugin needs a
 newer LoupixDeck instead of installing something that won't load. The loader
@@ -139,5 +226,11 @@ store when a config uses commands of a plugin that is not installed.
 
 After startup the host checks the store-managed plugins for newer compatible
 releases in the background — only when the app's own update check is on, never
-blocking, with no error dialogs. Results go to the log; available updates show
-as a hint under the device switcher.
+blocking, with no error dialogs. That check is the same single download of
+`plugin-store.json` followed by a local version comparison; no plugin repository
+is queried, so it cannot run into GitHub's request limit. Results go to the log;
+available updates show as a hint under the device switcher.
+
+When the file cannot be downloaded, the store shows the copy saved on disk and
+says so, with the date it was saved — installed plugins keep working, and only
+installing or updating has to wait for the list to be reachable again.

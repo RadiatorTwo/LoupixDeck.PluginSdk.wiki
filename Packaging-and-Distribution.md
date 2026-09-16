@@ -147,9 +147,13 @@ Plugins reach users through the in-app [Plugin Store](Plugin-Store). Release flo
 
 1. Bump `PluginMetadata.Version`, `version` in `plugin.json` and the `<Version>` in the `.csproj`.
 2. Publish a GitHub release tagged `v<version>` on the plugin's own repo.
-3. The [release workflow](Plugin-Store#release-workflow) builds the plugin and
-   attaches the store package, `plugin.json` and `SHA256SUMS`.
-4. First release only: add the plugin to the [catalog](Plugin-Store#getting-listed).
+3. The [release workflow](Plugin-Store#release-workflow) builds the plugin,
+   attaches the store package, `plugin.json` and `SHA256SUMS`, and prints the
+   plugin's [catalog entry](Plugin-Store#getting-the-store-entry).
+4. **Every release:** paste that entry into the
+   [catalog](Plugin-Store#getting-listed) and open a pull request. That file is
+   where the store reads the published version, so a release whose entry was
+   never merged is a release nobody is offered.
 
 Users can still install a zip by hand (**Settings → Plugins → Install from zip**)
 or extract it into `<plugin root>/<id>/`.
