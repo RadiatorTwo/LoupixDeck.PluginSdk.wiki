@@ -97,8 +97,14 @@ plugin root:
     ├── plugin.json
     ├── MyPlugin.dll
     ├── ThirdParty.Dep.dll
+    ├── strings.de.json            ← optional, one per translated language
     └── (your plugin's other runtime deps)
 ```
+
+Translation files are read straight off disk from this folder, so they have to be
+copied to the output and into the release zip like any other content file — see
+[Translating runtime text](API-Host-Services#translating-runtime-text) for the
+format.
 
 Per-plugin data the host creates at runtime sits next to your DLLs:
 

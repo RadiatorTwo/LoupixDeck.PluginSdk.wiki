@@ -9,9 +9,12 @@ exposes everything a plugin needs through it.
 ```csharp
 public interface IPluginHost
 {
-    IPluginLogger   Logger        { get; }
-    IPluginSettings Settings      { get; }
-    DeviceInfo?     ActiveDevice  { get; }
+    IPluginLogger   Logger          { get; }
+    IPluginSettings Settings        { get; }
+    DeviceInfo?     ActiveDevice    { get; }
+    string          CurrentLanguage { get; }
+
+    string Tr(string english);
 
     void RequestButtonRefresh(string commandName);
     void ExecuteCommand(string command);
@@ -40,6 +43,8 @@ public interface IPluginHost
 | `Logger` | Log sink scoped to this plugin — output is tagged with the plugin's `Id`. See [IPluginLogger](#ipluginlogger). |
 | `Settings` | Per-plugin JSON-backed key/value store under `plugins/<plugin-id>/settings.json`. See [IPluginSettings](#ipluginsettings). |
 | `ActiveDevice` | Currently driven device, or `null` if none. Mirrored on `CommandContext.Device`. |
+| `CurrentLanguage` | The active UI language code, e.g. `"en"` or `"de"`. The user can switch it while the plugin runs, so read it when you need it. *(1.24.0)* |
+| `Tr(english)` | Translates text the plugin builds at runtime against its own [translation files](#translating-runtime-text). Falls back to the plugin's English file, the host catalog, and finally `english` itself, so it never returns blank. Safe from any thread. *(1.24.0)* |
 | `RequestButtonRefresh(commandName)` | Asks the host to re-render every touch button bound to `commandName`. Use after data backing an `IDisplayCommand` changes via push so the user sees the new value immediately instead of at the next poll tick. |
 | `ExecuteCommand(command)` | Runs a command string through the host's command pipeline (`Plugin.Command(arg1,arg2)` syntax). Enables chaining across plugin boundaries — e.g. an action that triggers another plugin's command. |
 | `OpenFolder(provider)` | Pushes a [folder navigation view](Advanced-Folders) onto the touch screen. The host calls `provider.OnEnter()` and starts rendering from `provider.BuildEntries()`. |
@@ -80,6 +85,70 @@ public Task Execute(CommandContext ctx)
     return Task.CompletedTask;
 }
 ```
+
+### Translating runtime text
+
+The host UI is translated, so a plugin that only ever emits English literals
+leaves untranslated islands in a German or Spanish application. A plugin owns its
+translations; the host owns the mechanism.
+
+Ship one file per language next to `plugin.json`, same format as the host's own
+command catalog — **the English text is the key**:
+
+```
+plugins/mydeck.example/
+  plugin.json
+  MyPlugin.dll
+  strings.de.json
+  strings.es.json
+```
+
+```json
+{
+  "Set Fan Speed": "Lüfterdrehzahl setzen",
+  "Hardware Monitor": "Hardware-Überwachung",
+  "Not connected": "Nicht verbunden"
+}
+```
+
+Everything the plugin declares — command display names, groups, descriptions,
+parameter names, setting labels and descriptions, the plugin's own name and
+description — is translated by the host through these files at **display** time.
+That needs no plugin code at all, and a language switch updates it without a
+restart. Descriptors are built once at load, so translating them in your own code
+would freeze them to the language that happened to be active at startup.
+
+Text the plugin builds **while running** never reaches the host as a descriptor:
+an action result, `OverlayTouchText`, a connection error on the settings page.
+Look those up yourself, against the same files:
+
+```csharp
+_host.OverlayTouchText(slot, _host.Tr("Not connected"), TimeSpan.FromSeconds(2));
+```
+
+A few rules worth knowing before you sprinkle `Tr` around:
+
+- **An interpolated string cannot be a key.** `$"Redirect URL: {url}"` is a
+  different string on every call and will never match an entry. Translate the
+  fixed part and format afterwards:
+  ```csharp
+  string.Format(_host.Tr("Redirect URL: {0}"), url)
+  ```
+- **Already-drawn text keeps its old language.** `Tr` resolves at the moment you
+  call it. Text you have pushed to a button stays as-is until you draw it again —
+  watch `CurrentLanguage` if a live switch has to be visible immediately.
+- **The same English string gets one translation per plugin.** Scoping is
+  per-plugin, so two plugins can translate `"Off"` differently, but one plugin
+  cannot translate it two ways in two contexts.
+- **A missing entry falls back, never blanks.** The chain is: the plugin's active
+  language file, the plugin's `strings.en.json`, the host catalog, then the text
+  you passed in. A plugin shipping no files behaves exactly as before.
+- **`Tr` is safe from any thread**, unlike most host calls that touch the UI.
+
+`Tr` and `CurrentLanguage` need a host that implements them (LoupixDeck's
+phase-2 release for issue #264). A plugin declaring `sdkVersion` 1.24.0 still
+loads on an older 1.x host, because only the major version is enforced — the call
+is what fails there, not the load.
 
 ### Driving a stateful button from outside
 

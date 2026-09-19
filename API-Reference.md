@@ -23,7 +23,7 @@ interfaces, and a few value types. Everything lives in the
 
 | Type | Page | Purpose |
 |---|---|---|
-| `IPluginHost` | [Host Services](API-Host-Services#ipluginhost) | Bridge handed to the plugin in `Initialize`. |
+| `IPluginHost` | [Host Services](API-Host-Services#ipluginhost) | Bridge handed to the plugin in `Initialize`. Carries `CurrentLanguage` and `Tr` for [translating runtime text](API-Host-Services#translating-runtime-text) (1.24.0). |
 | `IPluginLogger` | [Host Services](API-Host-Services#ipluginlogger) | Scoped log sink. |
 | `IPluginSettings` | [Host Services](API-Host-Services#ipluginsettings) | Per-plugin JSON-backed key/value store. |
 | `DeviceInfo` | [Host Services](API-Host-Services#deviceinfo) | Read-only description of the active device. |

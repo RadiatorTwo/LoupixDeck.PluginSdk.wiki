@@ -39,7 +39,7 @@ to that file.
   "repository": "you/LoupixDeck.Plugin.MyPlugin",
   "icon": "https://raw.githubusercontent.com/you/LoupixDeck.Plugin.MyPlugin/master/icon.png",
   "platforms": [ "Windows", "Linux" ],
-  "minSdkVersion": "1.23.0",
+  "minSdkVersion": "1.24.0",
   "commandPrefixes": [ "MyPlugin." ],
   "release": {
     "version": "1.4.0",

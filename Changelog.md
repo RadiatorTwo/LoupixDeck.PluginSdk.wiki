@@ -20,6 +20,48 @@ plugins load unchanged.
 | [Validation](Plugin-Store#validation) | A pull request touching the catalog is checked against a JSON schema and against the real packages: the checksum, the `plugin.json` inside the zip, and a version newer than the published one. |
 | [Compatibility](Plugin-Store#compatibility) | The store offers a release only when `release.sdkVersion` is not newer than the host's `SdkInfo.Version` and a package exists for the running OS. The loader keeps the major-version rule. |
 
+## 1.24.0
+
+A plugin can ship its own translations. Every string a plugin put on screen used
+to be the English literal its author wrote, so a German or Spanish user saw a
+translated application with untranslated islands wherever a plugin contributed
+text. The host cannot translate that centrally — it does not know a plugin's
+strings, and a third-party plugin can be installed at any time — so the
+translations belong to the plugin while the mechanism belongs to the host.
+
+A plugin places `strings.<code>.json` next to its `plugin.json`, keyed by the
+English text, exactly like the host's own command catalog. Everything
+*declarative* — command names, groups, descriptions, parameter names, setting
+labels and descriptions, the plugin's name and description — is then translated
+by the host at display time, with no plugin code and no restart on a language
+switch. Text a plugin builds while *running* never reaches the host as a
+descriptor, which is what the two new members are for. A plugin shipping no
+files behaves exactly as before.
+
+**New contract (additive — existing plugins unaffected)**
+
+| Type / member | Purpose |
+| --- | --- |
+| [`IPluginHost.CurrentLanguage`](API-Host-Services#ipluginhost) | The active UI language code, e.g. `"de"`. The user can switch it at runtime, so read it on use rather than caching it at load. |
+| [`IPluginHost.Tr(string)`](API-Host-Services#translating-runtime-text) | Translates free-form English text against the calling plugin's own files. Falls back to the plugin's `strings.en.json`, the host catalog, then the text itself, so it never returns blank. Safe from any thread. |
+
+**Rules worth knowing**
+
+| Item | Purpose |
+| --- | --- |
+| [Interpolated text is not a key](API-Host-Services#translating-runtime-text) | `$"Redirect URL: {url}"` differs on every call. Translate the fixed part and format after: `string.Format(Host.Tr("Redirect URL: {0}"), url)`. |
+| [Already-drawn text](API-Host-Services#translating-runtime-text) | `Tr` resolves when called; text already pushed to a button keeps its old language until the plugin draws it again. |
+| [Per-plugin scope](API-Host-Services#translating-runtime-text) | Two plugins can translate the same English string differently; one plugin cannot translate it two ways in two contexts. |
+| [Packaging](Packaging-and-Distribution#folder-layout-for-distribution) | The files are read off disk from the plugin folder, so they must be copied to the output and into the release zip. |
+
+`Tr` and `CurrentLanguage` need a host that implements them. A plugin declaring
+`sdkVersion` 1.24.0 still loads on an older 1.x host — only the major version is
+enforced — and the call, not the load, is what fails there.
+
+The package is published on
+[nuget.org](https://www.nuget.org/packages/LoupixDeck.PluginSdk) from this
+version on.
+
 ## 1.23.0
 
 A plugin can contribute its own dial presets. Built-in dial presets lived in the
