@@ -16,6 +16,7 @@
 - [Folder navigation](Advanced-Folders)
 - [Command states](Advanced-Command-States)
 - [Side strips](Advanced-Side-Strips)
+- [Command migrations](Advanced-Command-Migrations)
 - [Exclusive mode](Advanced-Exclusive-Mode)
 - [Full-display renderer](Advanced-Full-Display-Renderer)
 - [Screensaver](Advanced-Screensaver)

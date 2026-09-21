@@ -12,6 +12,7 @@ public abstract class LoupixPlugin
     public virtual  void Shutdown() { }
     public abstract IEnumerable<IPluginCommand> GetCommands();
     public virtual  IEnumerable<DialPresetDescriptor> GetDialPresets() => [];
+    public virtual  IEnumerable<CommandMigration> GetCommandMigrations() => [];
     public virtual  IEnumerable<ISideStripProvider> GetSideStripProviders() => [];
     public virtual  IEnumerable<IScreensaverProvider> GetScreensaverProviders() => [];
 }
@@ -53,6 +54,18 @@ synchronous and untimed: return promptly and cache anything expensive yourself.
 The host validates each descriptor and drops the ones it cannot offer, so an
 invalid preset never keeps the plugin from loading. Contributed presets are
 read-only for the user.
+
+### `GetCommandMigrations()`
+
+*Since 1.25.0.* Returns the [command migrations](Advanced-Command-Migrations)
+this plugin wants applied to dials its users already configured — the rewrite
+rules that move an old per-gesture binding onto the command that replaced it.
+Default returns none.
+
+Read once per device after the command registry is built. The host applies a rule
+only to a dial that carries exactly the old binding, records each rule so it never
+runs twice, and backs the config up before writing. Keep the old commands
+registered: a migration moves dials, it does not retire an API.
 
 ### `GetSideStripProviders()`
 

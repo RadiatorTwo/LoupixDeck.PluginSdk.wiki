@@ -6,16 +6,6 @@ match against the value declared in `plugin.json` (`sdkVersion`).
 
 ## Unreleased
 
-[`IAdjustmentCommand`](API-Commands#iadjustmentcommand) is dispatched by the
-host. No public SDK surface changed — the interface shipped in 1.4.0 — but a
-plugin implementing it now works instead of falling through to `Execute`.
-
-| Member | Behavior |
-| --- | --- |
-| `ApplyAdjustment(ctx, ticks)` | Runs on a dial turn, with the encoder's tick delta. An empty opposite turn slot borrows the command, so one assignment covers both directions. |
-| `ApplyReset(ctx)` | Runs on a knob press, including through an empty press slot that borrows the command from a turn slot. |
-| `GetValueText(ctx)` | Drawn as the dial indicator on the segmented side strip, under the dial's label when it has one. The strip repaints after every adjustment. |
-
 Plugins are distributed through the in-app [Plugin Store](Plugin-Store) instead
 of being bundled with LoupixDeck. No public SDK surface changed; existing
 plugins load unchanged.
@@ -29,6 +19,45 @@ plugins load unchanged.
 | [`store-entry.json`](Plugin-Store#getting-the-store-entry) | A release run prints the plugin's catalog entry to the job summary and keeps it in the build artifact. Paste it into a pull request against `plugin-store.json`; there is no bot and no token. |
 | [Validation](Plugin-Store#validation) | A pull request touching the catalog is checked against a JSON schema and against the real packages: the checksum, the `plugin.json` inside the zip, and a version newer than the published one. |
 | [Compatibility](Plugin-Store#compatibility) | The store offers a release only when `release.sdkVersion` is not newer than the host's `SdkInfo.Version` and a package exists for the running OS. The loader keeps the major-version rule. |
+
+## 1.25.0
+
+A rotary dial can say where its value sits, not just what it reads. `GetValueText`
+returned a string, so the only indicator a host could draw was a line of text —
+and a plugin rendering its own dial had to resolve the target out of the bound
+command and ask its own backend a second time, which is the same value from two
+sources that can disagree.
+
+The value now belongs to the command. The host draws a generic bar from it, a
+side-strip provider pulls the same value while it renders, and
+[`IPluginHost.RequestButtonRefresh`](API-Host-Services#ipluginhost) repaints bound
+dials as well as bound touch buttons. Separately, a plugin can now move bindings
+its users already configured onto the command that replaced them.
+
+**New contract (additive — existing plugins unaffected)**
+
+| Type / member | Purpose |
+| --- | --- |
+| [`AdjustmentValue`](API-Commands#iadjustmentcommand) | An adjustment's current value: `Normalized` (0–1) plus short `Text`. Deliberately domain-free — a volume, a brightness and a fan speed reduce to the same two fields. |
+| [`IAdjustmentCommand.GetValue`](API-Commands#iadjustmentcommand) | The dial indicator's source. A default interface member returning `null`, and `GetValueText` now defaults to its text, so a command implementing either one works. |
+| [`SideStripRotary.GetValue`](Advanced-Side-Strips#sidestriprotary) | Reads the live value of the adjustment command bound to that dial. A pull, not a snapshot: call it while rendering. Never null. |
+| [`CommandMigration`](Advanced-Command-Migrations) | A rewrite rule: the old command per gesture, the new command, and which of its parameters carry values over. |
+| [`LoupixPlugin.GetCommandMigrations()`](API-LoupixPlugin#getcommandmigrations) | Contributes those rules. Virtual, returns none by default. |
+
+**Host behavior**
+
+| Item | Purpose |
+| --- | --- |
+| [Dial indicator](API-Commands#iadjustmentcommand) | Per segment: a segment provider that draws wins, otherwise the host's bar from `GetValue`, otherwise the dial's plain label. A command with only `GetValueText` gets its caption without a bar. |
+| [Refresh reaches dials](API-Commands#iadjustmentcommand) | `RequestButtonRefresh(commandName)` now also repaints the side strips carrying a dial bound to that command — for a value that changed outside a turn. |
+| [Migrations run once](Advanced-Command-Migrations) | Applied per device after the command registry is built, only to a dial carrying exactly the old binding, recorded so a rule never runs twice, and never without backing the config up first. |
+
+**Source compatibility**
+
+`GetValueText` became a default interface member. No local plugin implemented
+`IAdjustmentCommand`, and the binary contract is unchanged (`AssemblyVersion`
+stays `1.0.0.0`), but a plugin that already declared its own member named
+`GetValue` with this signature would now collide.
 
 ## 1.24.0
 

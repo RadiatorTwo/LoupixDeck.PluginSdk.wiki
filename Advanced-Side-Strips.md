@@ -72,10 +72,11 @@ public sealed class SideStripContext
 ```
 
 `Rotaries` lets a provider reflect **what each knob actually controls**. Each
-`SideStripRotary` exposes the dial's static `Label` and its bound `LeftCommand` /
-`RightCommand` / `PressCommand` strings — so an audio provider can parse a device
-id out of the bound command and show that endpoint's level, staying in sync with
-the dial assignment without separate configuration.
+`SideStripRotary` exposes the dial's static `Label`, its bound `LeftCommand` /
+`RightCommand` / `PressCommand` strings — so a provider can tell what the knob
+controls, e.g. by parsing a device id out of the binding — and, since 1.25.0, a
+live accessor for the value of the [`IAdjustmentCommand`](API-Commands#iadjustmentcommand)
+bound to it.
 
 ```csharp
 public sealed class SideStripRotary
@@ -85,8 +86,25 @@ public sealed class SideStripRotary
     public string LeftCommand  { get; init; }
     public string RightCommand { get; init; }
     public string PressCommand { get; init; }
+
+    public Func<AdjustmentValue?> GetValue { get; init; }  // 1.25.0, never null
 }
 ```
+
+**`GetValue` is a pull, and that is the point.** The `Rotaries` list is a snapshot
+taken when the session was created, but the value behind this accessor keeps
+moving — including when something outside LoupixDeck changes it. Call it while you
+render, don't read it once into a field:
+
+```csharp
+float level = rotary.GetValue()?.Normalized is { } n ? (float)n : _fallback;
+```
+
+It returns `null` when no slot of the dial holds an adjustment command — then the
+value is not yours to draw, and falling back to your own source (or declining the
+segment) is the honest answer. Rendering is still *your* job: the accessor gives
+you the level and its caption, nothing else. Anything domain-specific the value
+cannot carry — a mute state, a unit, a colour rule — stays in your provider.
 
 `RequestNextPage` / `RequestPreviousPage` are safe to call from any thread.
 

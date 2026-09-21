@@ -108,10 +108,13 @@ internal sealed class HelloDisplayCommand : IDisplayCommand
 ```csharp
 public interface IAdjustmentCommand : IPluginCommand
 {
-    Task    ApplyAdjustment(CommandContext ctx, int ticks);
-    Task    ApplyReset     (CommandContext ctx);
-    string? GetValueText   (CommandContext ctx);
+    Task             ApplyAdjustment(CommandContext ctx, int ticks);
+    Task             ApplyReset     (CommandContext ctx);
+    AdjustmentValue? GetValue       (CommandContext ctx) => null;                // 1.25.0
+    string?          GetValueText   (CommandContext ctx) => GetValue(ctx)?.Text; // 1.25.0
 }
+
+public readonly record struct AdjustmentValue(double Normalized, string? Text);  // 1.25.0
 ```
 
 A rotary-encoder *value adjustment*: a continuous parameter the user dials
@@ -122,7 +125,13 @@ up/down (volume, brightness, zoom), with a press to reset or commit. Set
 |---|---|
 | `ApplyAdjustment(ctx, ticks)` | Applies a relative change. `ticks` is positive for a right-turn and negative for a left-turn. Multiple physical detents within one host tick are summed, so `ticks` may be `±2`, `±3`… — don't assume `±1`. |
 | `ApplyReset(ctx)` | Typically invoked by an encoder press. Snap the value back to a sensible default or commit a pending change. |
-| `GetValueText(ctx)` | Current value as short display text (e.g. `"75 %"`), or `null` for no overlay. Called by the host when rendering a dial indicator. Must be fast and synchronous. |
+| `GetValue(ctx)` | Current value for the dial indicator: `Normalized` is the position on your own scale (`0`–`1`, the host clamps it), `Text` the short caption (`"75 %"`, `"-12 dB"`, a mute glyph) or `null` for none. Return `null` for no indicator at all. Called on the render path — fast, synchronous, no side effects, any thread. |
+| `GetValueText(ctx)` | The caption alone. Defaults to `GetValue(ctx)?.Text`, so implementing `GetValue` gets it for free. Override it instead of `GetValue` when your value has no scale — the host then draws the caption without a bar. |
+
+`AdjustmentValue` is deliberately domain-free: a volume, a brightness, a zoom
+factor and a fan speed all reduce to a position and a caption, and a renderer that
+knew which one it was drawing could not stay generic. Anything the position cannot
+express — a mute state, a unit — belongs in `Text`, or in your own renderer.
 
 **Host dispatch.** The rotary path routes an adjustment command away from
 `Execute`: a turn calls `ApplyAdjustment` with the encoder's tick delta, a knob
@@ -136,12 +145,25 @@ Every other target keeps calling `Execute`: a touch button, a simple button, a
 macro step, the CLI, a chained `&&` part. Implement it as the non-dial fallback
 rather than leaving it a no-op — a user can put the command on a key.
 
-On devices with side strips (Razer Stream Controller, Loupedeck CT) the
-segmented strip draws `GetValueText` as the dial indicator: stacked under the
-dial's static label when it has one, alone and centered when it does not. The
-strip is repainted after each `ApplyAdjustment`/`ApplyReset`, so the value the
-call wrote is what the next frame shows — no `RequestButtonRefresh` needed for
-the dial itself.
+**The dial indicator.** On devices with side strips (Razer Stream Controller,
+Loupedeck CT) the segmented strip draws your value: a bar filled to `Normalized`,
+the `Text` above it, and the dial's static label above that when it has one. A
+command that supplies only `GetValueText` gets the caption without a bar.
+
+The order per segment is fixed:
+
+1. an [`ISegmentStripProvider`](Advanced-Side-Strips#isegmentstripprovider) that
+   draws the segment wins — it can read the same value through
+   [`SideStripRotary.GetValue`](Advanced-Side-Strips#sidestriprotary);
+2. otherwise the host's generic bar, from `GetValue`;
+3. otherwise the dial's plain label.
+
+The strip repaints after each `ApplyAdjustment` / `ApplyReset`, so a value your
+own turn wrote needs no refresh call. When the value changes **elsewhere** — the
+OS mixer moved the volume, a timer expired — call
+[`IPluginHost.RequestButtonRefresh`](API-Host-Services#ipluginhost) with your
+command name: it repaints the bound touch buttons *and* the dials bound to that
+command.
 
 ### Example
 
@@ -172,10 +194,10 @@ internal sealed class VolumeAdjustment : IAdjustmentCommand
         return Task.CompletedTask;
     }
 
-    public string? GetValueText(CommandContext ctx) => $"{_value} %";
+    public AdjustmentValue? GetValue(CommandContext ctx) => new(_value / 100d, $"{_value} %");
 
-    // Fallback dispatch until the host wires up IAdjustmentCommand:
-    public Task Execute(CommandContext ctx) => Task.CompletedTask;
+    // Off a dial - a key, a macro, the CLI - there is no direction, so act as the press does.
+    public Task Execute(CommandContext ctx) => ApplyReset(ctx);
 
     private int _value = 50;
 }

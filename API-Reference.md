@@ -33,7 +33,9 @@ interfaces, and a few value types. Everything lives in the
 | Type | Page | Purpose |
 |---|---|---|
 | `IDisplayCommand` | [Commands](API-Commands#idisplaycommand) | A command that also renders dynamic text on a touch button. |
-| `IAdjustmentCommand` | [Commands](API-Commands#iadjustmentcommand) | A rotary-encoder value adjustment (turn = `ApplyAdjustment`, press = `ApplyReset`, dial indicator = `GetValueText`). |
+| `IAdjustmentCommand` | [Commands](API-Commands#iadjustmentcommand) | A rotary-encoder value adjustment (turn = `ApplyAdjustment`, press = `ApplyReset`, dial indicator = `GetValue`). |
+| `AdjustmentValue` | [Commands](API-Commands#iadjustmentcommand) | An adjustment's current value: `Normalized` (0–1) plus short `Text`. Domain-free by design (1.25.0). |
+| `CommandMigration` | [Command migrations](Advanced-Command-Migrations) | A rewrite rule moving an old rotary triad onto the command that replaced it, applied once per config (1.25.0). |
 | `IDisplayImageCommand` | [Commands](API-Commands#idisplayimagecommand) | A command that draws a dynamic touch-button image onto an `IRenderCanvas`. |
 | `IAnimatedDisplayCommand` | [Commands](API-Commands#ianimateddisplaycommand) | A command that draws an *animated* touch button, driven by the host's animation scheduler at a `TargetFps`. |
 | `AnimationFrameContext` | [Commands](API-Commands#ianimateddisplaycommand) | Per-frame timing snapshot (`FrameNumber`, `Elapsed`, `Delta`, `EffectiveFps`) handed to `RenderAnimatedFrame`. |
