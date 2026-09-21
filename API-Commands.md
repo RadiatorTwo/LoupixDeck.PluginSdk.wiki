@@ -124,12 +124,24 @@ up/down (volume, brightness, zoom), with a press to reset or commit. Set
 | `ApplyReset(ctx)` | Typically invoked by an encoder press. Snap the value back to a sensible default or commit a pending change. |
 | `GetValueText(ctx)` | Current value as short display text (e.g. `"75 %"`), or `null` for no overlay. Called by the host when rendering a dial indicator. Must be fast and synchronous. |
 
-> **Forward-compatible contract.** Host-side dispatch for `IAdjustmentCommand`
-> is added alongside the first plugin that needs it. Until then, expose three
-> discrete commands (`Foo.Up`, `Foo.Down`, `Foo.Reset`) bound to the rotary's
-> left/right/press slots and branch on `ctx.Target` inside `Execute`.
-> Implementing `IAdjustmentCommand` *in addition* is safe and forward-compatible
-> — once the host wires it up, your commands light up automatically.
+**Host dispatch.** The rotary path routes an adjustment command away from
+`Execute`: a turn calls `ApplyAdjustment` with the encoder's tick delta, a knob
+press calls `ApplyReset`. Binding the command to one turn slot is enough — an
+empty opposite turn slot and an empty press slot borrow it, so a single
+assignment gives the user both directions and the reset. Only adjustment
+commands are borrowed that way; a normal command bound to one direction still
+does nothing in the other.
+
+Every other target keeps calling `Execute`: a touch button, a simple button, a
+macro step, the CLI, a chained `&&` part. Implement it as the non-dial fallback
+rather than leaving it a no-op — a user can put the command on a key.
+
+On devices with side strips (Razer Stream Controller, Loupedeck CT) the
+segmented strip draws `GetValueText` as the dial indicator: stacked under the
+dial's static label when it has one, alone and centered when it does not. The
+strip is repainted after each `ApplyAdjustment`/`ApplyReset`, so the value the
+call wrote is what the next frame shows — no `RequestButtonRefresh` needed for
+the dial itself.
 
 ### Example
 

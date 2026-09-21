@@ -6,6 +6,16 @@ match against the value declared in `plugin.json` (`sdkVersion`).
 
 ## Unreleased
 
+[`IAdjustmentCommand`](API-Commands#iadjustmentcommand) is dispatched by the
+host. No public SDK surface changed — the interface shipped in 1.4.0 — but a
+plugin implementing it now works instead of falling through to `Execute`.
+
+| Member | Behavior |
+| --- | --- |
+| `ApplyAdjustment(ctx, ticks)` | Runs on a dial turn, with the encoder's tick delta. An empty opposite turn slot borrows the command, so one assignment covers both directions. |
+| `ApplyReset(ctx)` | Runs on a knob press, including through an empty press slot that borrows the command from a turn slot. |
+| `GetValueText(ctx)` | Drawn as the dial indicator on the segmented side strip, under the dial's label when it has one. The strip repaints after every adjustment. |
+
 Plugins are distributed through the in-app [Plugin Store](Plugin-Store) instead
 of being bundled with LoupixDeck. No public SDK surface changed; existing
 plugins load unchanged.

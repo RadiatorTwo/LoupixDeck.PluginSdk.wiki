@@ -33,7 +33,7 @@ interfaces, and a few value types. Everything lives in the
 | Type | Page | Purpose |
 |---|---|---|
 | `IDisplayCommand` | [Commands](API-Commands#idisplaycommand) | A command that also renders dynamic text on a touch button. |
-| `IAdjustmentCommand` | [Commands](API-Commands#iadjustmentcommand) | A rotary-encoder value adjustment (turn = `ApplyAdjustment`, press = `ApplyReset`). Forward-compatible. |
+| `IAdjustmentCommand` | [Commands](API-Commands#iadjustmentcommand) | A rotary-encoder value adjustment (turn = `ApplyAdjustment`, press = `ApplyReset`, dial indicator = `GetValueText`). |
 | `IDisplayImageCommand` | [Commands](API-Commands#idisplayimagecommand) | A command that draws a dynamic touch-button image onto an `IRenderCanvas`. |
 | `IAnimatedDisplayCommand` | [Commands](API-Commands#ianimateddisplaycommand) | A command that draws an *animated* touch button, driven by the host's animation scheduler at a `TargetFps`. |
 | `AnimationFrameContext` | [Commands](API-Commands#ianimateddisplaycommand) | Per-frame timing snapshot (`FrameNumber`, `Elapsed`, `Delta`, `EffectiveFps`) handed to `RenderAnimatedFrame`. |
