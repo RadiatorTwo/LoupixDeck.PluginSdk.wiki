@@ -20,6 +20,24 @@ plugins load unchanged.
 | [Validation](Plugin-Store#validation) | A pull request touching the catalog is checked against a JSON schema and against the real packages: the checksum, the `plugin.json` inside the zip, and a version newer than the published one. |
 | [Compatibility](Plugin-Store#compatibility) | The store offers a release only when `release.sdkVersion` is not newer than the host's `SdkInfo.Version` and a package exists for the running OS. The loader keeps the major-version rule. |
 
+## 1.26.0
+
+A command can tell which button it is running for. The render call already saw
+the whole command sequence, but not *which* button it was drawing, and a touch
+press reached `Execute` with nothing but that one command's parameters. A plugin
+keeping per-button state — a tile that pages through views on each press — had
+to key it on the parameters, so two buttons with the same parameters could not
+be told apart.
+
+**[`CommandContext`](API-Commands#commandcontext) additions**
+
+| Member | Purpose |
+| --- | --- |
+| `string? ButtonKey { get; init; }` | Opaque runtime identity of the bound button. The same value reaches the render path (`IDisplayCommand`, `IDisplayImageCommand`, `IAnimatedDisplayCommand`) and `Execute` when the button is pressed. Not persisted: new after a restart or config reload. `null` without a button and on older hosts. |
+
+Additive: plugins that ignore it are unaffected. A plugin reading it on an older
+1.x host gets `null` and should fall back to a parameter-derived key.
+
 ## 1.25.0
 
 A rotary dial can say where its value sits, not just what it reads. `GetValueText`

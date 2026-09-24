@@ -449,6 +449,7 @@ public sealed class CommandContext
     public string?                StateName   { get; init; }
 
     public IReadOnlyList<SequenceCommand> SequenceCommands { get; init; } = [];
+    public string?                ButtonKey   { get; init; }  // 1.26.0
 }
 
 public sealed record SequenceCommand(string Name, string[] Parameters);
@@ -465,6 +466,7 @@ Everything a command needs at execution time.
 | `Host` | The plugin's `IPluginHost`. Convenient when a command instance is shared across plugins or when you do not want to capture the host in a closure. |
 | `StateName` | The [button state](Advanced-Command-States) currently being rendered, for a command that declares its states. Set on the display/render path only — `null` on execution, on buttons without declared states, and for commands that declare none. *(1.21.0)* |
 | `SequenceCommands` | All commands of the button's `&&`-joined sequence, in order, **this** command first. Empty for single-command buttons. Only the first command of a sequence renders, so this is populated on the display/render path — use it to compose a tile from its siblings (one row or bar per command) instead of showing just your own value. *(1.15.0)* |
+| `ButtonKey` | Opaque identity of the bound button, handed identically to the render path and to `Execute` when that button is pressed. Keep per-button state under it — e.g. the page a paging tile shows — and advance exactly the pressed button; two buttons never share a key, even with identical commands. A runtime handle: stable while the button exists in this session, new after a restart or config reload, so never persist it. `null` without a button (rotary, CLI) and on hosts older than 1.26.0 — fall back to a key derived from `Parameters`. *(1.26.0)* |
 
 ## ButtonTargets
 
