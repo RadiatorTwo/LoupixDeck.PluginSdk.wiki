@@ -40,7 +40,7 @@ interfaces, and a few value types. Everything lives in the
 | `IAnimatedDisplayCommand` | [Commands](API-Commands#ianimateddisplaycommand) | A command that draws an *animated* touch button, driven by the host's animation scheduler at a `TargetFps`. |
 | `AnimationFrameContext` | [Commands](API-Commands#ianimateddisplaycommand) | Per-frame timing snapshot (`FrameNumber`, `Elapsed`, `Delta`, `EffectiveFps`) handed to `RenderAnimatedFrame`. |
 | `AnimationFrameInfo` | [Commands](API-Commands#ianimateddisplaycommand) | Return value of `RenderAnimatedFrame` — `Skip` / `Frame` / `Final`, with a frame number the host uses as the device-push dirty key. |
-| `IRenderCanvas` | [Rendering](API-Rendering) | Host drawing surface for side strips, segments and touch-button images (shapes, text, symbols, images, transforms). |
+| `IRenderCanvas` | [Rendering](API-Rendering) | Host drawing surface for side strips, segments and touch-button images (shapes, text, symbols, images, raw pixels, transforms). |
 | `PluginColor` | [Rendering](API-Rendering#plugincolor) | UI-framework-agnostic RGBA color. |
 | `SymbolStyle` | [Rendering](API-Rendering#symbolstyle) | Outline/shadow/gradient/rotation styling for `DrawSymbol`. |
 | `TextHAlign` / `TextVAlign` | [Rendering](API-Rendering#texthalign--textvalign) | Independent text alignment for the box `DrawText` overload. |

@@ -8,7 +8,7 @@ host's own drawing surface — when you draw text or a symbol on it, the host
 renders it with the **same font and symbol library it uses everywhere else**, so
 plugin output stays visually consistent with the core. For anything the
 primitives don't cover, [`DrawImage`](#images) blits bytes you rasterized
-yourself.
+yourself, and [`DrawPixels`](#raw-pixels) copies a framebuffer 1:1.
 
 A command that [declares its own button states](Advanced-Command-States) renders
 one canvas per state — branch on `CommandContext.StateName`; the result lands on
@@ -67,6 +67,7 @@ public interface IRenderCanvas
     // Images
     void DrawImage(byte[] imageBytes, int x, int y, int width, int height);
     void DrawImage(byte[] imageBytes, int x, int y, int width, int height, byte opacity, PluginColor tint = default);
+    void DrawPixels(ReadOnlySpan<uint> pixels, int width, int height, int x = 0, int y = 0);  // 1.26.0
 
     // Transform
     void PushTransform();
@@ -138,6 +139,45 @@ alpha (0–255) and an optional tint over the image.
 > cached decode, so a plugin holding a static image does not pay the decode cost
 > on every frame. Keep your image bytes in a field and pass that same array each
 > frame — don't re-allocate it per call.
+
+### Raw pixels
+
+`DrawPixels(pixels, width, height, x, y)` copies a row-major block of
+`0xAARRGGBB` values (straight alpha, not premultiplied) onto the canvas with its
+top-left at `(x, y)` — **1:1, no scaling, no filtering, no decode, no cache**.
+Pixels are composited over what is already there, so a fully transparent pixel
+leaves the canvas unchanged. The current transform applies. *(1.26.0)*
+
+Use it for a framebuffer you rasterize yourself every frame: pixel fonts,
+sparklines, anything that must land on exact device pixels. `DrawImage` would
+cost a PNG encode and decode per frame, and each new `byte[]` evicts other
+plugins' images from the host's shared decode cache. Size the buffer to
+`canvas.Width`×`canvas.Height` for a full-region frame. Fewer than
+`width × height` values throws `ArgumentException`.
+
+The member does not exist on a host older than 1.26.0; calling it there throws
+`MissingMethodException` when the calling method is compiled. Check the host's
+SDK version and keep the call in its own non-inlined method:
+
+```csharp
+static readonly bool HostBlits = SdkInfo.Version >= new Version(1, 26, 0);
+
+void Present(uint[] frame, IRenderCanvas canvas)
+{
+    if (HostBlits)
+        Blit(frame, canvas);
+    else
+        DrawAsRectangles(frame, canvas);   // your fallback, e.g. FillRectangle per color run
+}
+
+[MethodImpl(MethodImplOptions.NoInlining)]
+static void Blit(uint[] frame, IRenderCanvas canvas) =>
+    canvas.DrawPixels(frame, canvas.Width, canvas.Height);
+```
+
+It is a default interface member: a class of your own implementing
+`IRenderCanvas` (a test double) keeps compiling and gets a fallback that draws
+one `FillRectangle` per run of equal color.
 
 ### Transform stack
 
@@ -224,4 +264,5 @@ alignment within the text box.
 
 Draw with host primitives so your output matches the core, return `true` when
 you painted something and `false` to defer to the host's default. Reach for
-`DrawImage(bytes)` only when the primitives can't express what you need.
+`DrawImage(bytes)` only when the primitives can't express what you need, and for
+`DrawPixels` when you rasterize a whole frame yourself.

@@ -38,6 +38,22 @@ be told apart.
 Additive: plugins that ignore it are unaffected. A plugin reading it on an older
 1.x host gets `null` and should fall back to a parameter-derived key.
 
+A plugin that rasterizes its own frame can hand it over in one call. Until now
+the only ways were one `FillRectangle` per color run or a PNG through
+`DrawImage`, which encodes and decodes every frame and evicts other plugins'
+images from the host's shared decode cache.
+
+**[`IRenderCanvas`](API-Rendering#raw-pixels) additions**
+
+| Member | Purpose |
+| --- | --- |
+| `void DrawPixels(ReadOnlySpan<uint> pixels, int width, int height, int x = 0, int y = 0)` | Copies a row-major `0xAARRGGBB` framebuffer 1:1 onto the canvas, composited over it; transparent pixels leave the canvas unchanged. No scaling, no decode, no cache. |
+
+A default interface member, so an own `IRenderCanvas` implementation keeps
+compiling and draws the pixels as rectangle runs. The member does not exist on a
+host older than 1.26.0: guard the call with `SdkInfo.Version` and keep it in a
+non-inlined method.
+
 ## 1.25.0
 
 A rotary dial can say where its value sits, not just what it reads. `GetValueText`
