@@ -428,7 +428,7 @@ public sealed class CommandParameter(string name, Type parameterType)
 | `CommandName` | **Stable identifier** persisted into user button configurations. Treat it as a public API — renaming it later breaks every saved config that referenced it. Convention: `<Plugin>.<Action>`, PascalCase. |
 | `DisplayName` | Label in the command-selection menu. |
 | `Group` | Submenu/category. Plugins usually use their `Metadata.Name`. |
-| `Icon` | Material Design Icons glyph (a single code point, e.g. `"\U000F0567"`) shown next to the command in the command picker. Null falls back to the category's icon. Purely cosmetic, never persisted. *(1.16.0)* |
+| `Icon` | Material Design Icons glyph (a single code point, e.g. `"\U000F0567"`) shown next to the command in the command picker. Any glyph of the full Material Design Icons catalog works, not just the host's curated picker set; when the command is put on a button, the host turns the glyph into the matching symbol layer. Null falls back to the category's icon. Purely cosmetic, never persisted. *(1.16.0)* |
 | `Description` | One-line subtitle under the command's name in the picker. Null shows none. Purely cosmetic, never persisted. *(1.16.0)* |
 | `ParameterTemplate` | Placeholder rendered in the command builder, e.g. `({SceneName})`. Null when the command takes no parameters. |
 | `Parameters` | Positional parameter definitions in declaration order. Used by the command builder for editors/validation. |
