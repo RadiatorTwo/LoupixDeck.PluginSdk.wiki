@@ -55,7 +55,7 @@ parameter **by name**, case-insensitively. Per parameter the host takes:
 
 1. the `Parameters` value whose key matches the parameter name,
 2. otherwise the parameter's declared default,
-3. otherwise a type default.
+3. otherwise a type default (an empty string for `string`).
 
 Keys that match no parameter are ignored (and logged). For compatibility, a
 dictionary whose keys match **no** parameter at all is read the legacy way: its
@@ -79,9 +79,14 @@ new MenuNode
 > (see [Changelog](Changelog)).
 
 The command string has no quoting or escaping. A value containing `,`, `(`, `)`
-or `;` splits or ends the parameter list, and an empty value is dropped, which
-shifts every parameter after it. Encode structured data (e.g. JSON) on the
-plugin side — Base64 or a lookup key — and decode it in `Execute`.
+or `&&` splits the value, ends the parameter list or breaks the command chain.
+Encode structured data (e.g. JSON) on the plugin side — Base64 or a lookup key —
+and decode it in `Execute`.
+
+An empty value keeps its position, so `Execute` sees `["", "turn_on"]` for
+`(,turn_on)`. Trailing empty values are dropped: guard `parameters.Length`
+before indexing. Older hosts drop every empty value, which shifts the ones
+after it, and write the literal text `string` for an unset string parameter.
 
 ## RotaryGroup: assigning a whole encoder at once
 

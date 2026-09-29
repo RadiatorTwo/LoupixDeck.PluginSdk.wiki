@@ -25,6 +25,7 @@ plugins load unchanged.
 | Item | Purpose |
 | --- | --- |
 | [`MenuNode.Parameters`](Advanced-Menus#menunode) | Matched to the command's parameters by name, case-insensitively, and taking precedence over a declared default. Previously only the first value was applied and every other parameter fell back to its default. Also applies to `MenuCommandRef` in rotary groups and dial presets. A dictionary whose keys match no parameter keeps the legacy first-value behavior. |
+| [Empty parameters](Advanced-Menus#menunode) | An empty value in the middle of a parameter list keeps its position instead of being dropped and shifting the values after it; trailing empty values are still dropped. An unset `string` parameter is now empty instead of the literal text `string`. |
 
 ## 1.26.0
 
