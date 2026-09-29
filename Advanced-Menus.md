@@ -50,7 +50,38 @@ A node is one of:
   `Children`. See below.
 
 `Parameters` are baked into the persisted command string in the order the
-descriptor's `CommandParameter` list declares them.
+descriptor's `CommandParameter` list declares them. Each key is matched to a
+parameter **by name**, case-insensitively. Per parameter the host takes:
+
+1. the `Parameters` value whose key matches the parameter name,
+2. otherwise the parameter's declared default,
+3. otherwise a type default.
+
+Keys that match no parameter are ignored (and logged). For compatibility, a
+dictionary whose keys match **no** parameter at all is read the legacy way: its
+first value fills the first parameter.
+
+```csharp
+new MenuNode
+{
+    Name = "Office light on",
+    CommandName = "HomeAssistant.CallService",
+    Parameters = new Dictionary<string, string>
+    {
+        ["EntityId"] = "light.office",
+        ["Service"]  = "turn_on"
+    }
+}
+```
+
+> **Older hosts** apply only the first value and fill every other parameter
+> from its default. Name matching needs a LoupixDeck release that includes it
+> (see [Changelog](Changelog)).
+
+The command string has no quoting or escaping. A value containing `,`, `(`, `)`
+or `;` splits or ends the parameter list, and an empty value is dropped, which
+shifts every parameter after it. Encode structured data (e.g. JSON) on the
+plugin side — Base64 or a lookup key — and decode it in `Execute`.
 
 ## RotaryGroup: assigning a whole encoder at once
 

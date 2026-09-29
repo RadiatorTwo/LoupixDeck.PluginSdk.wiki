@@ -69,7 +69,8 @@ public override IEnumerable<DialPresetDescriptor> GetDialPresets()
 `MenuCommandRef` is the same type a
 [rotary command group](Advanced-Menus#rotarygroup-assigning-a-whole-encoder-at-once)
 binds, so `Parameters` are baked into the command string exactly as they are for
-a menu leaf — in the order the `CommandDescriptor.Parameters` list declares them.
+a menu leaf: matched to the `CommandDescriptor.Parameters` by name, in the order
+that list declares them (see [MenuNode](Advanced-Menus#menunode)).
 
 **Leave an action out to leave that slot alone.** A two-entry preset rewrites
 two slots and keeps whatever the third had, which is how a "page through" preset

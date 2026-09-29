@@ -20,6 +20,12 @@ plugins load unchanged.
 | [Validation](Plugin-Store#validation) | A pull request touching the catalog is checked against a JSON schema and against the real packages: the checksum, the `plugin.json` inside the zip, and a version newer than the published one. |
 | [Compatibility](Plugin-Store#compatibility) | The store offers a release only when `release.sdkVersion` is not newer than the host's `SdkInfo.Version` and a package exists for the running OS. The loader keeps the major-version rule. |
 
+**Host behavior**
+
+| Item | Purpose |
+| --- | --- |
+| [`MenuNode.Parameters`](Advanced-Menus#menunode) | Matched to the command's parameters by name, case-insensitively, and taking precedence over a declared default. Previously only the first value was applied and every other parameter fell back to its default. Also applies to `MenuCommandRef` in rotary groups and dial presets. A dictionary whose keys match no parameter keeps the legacy first-value behavior. |
+
 ## 1.26.0
 
 A command can tell which button it is running for. The render call already saw
