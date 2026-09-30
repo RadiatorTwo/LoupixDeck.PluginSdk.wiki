@@ -28,6 +28,35 @@ plugins load unchanged.
 | [`CommandDescriptor.Icon`](API-Commands#commanddescriptor) | Resolved against the full Material Design Icons catalog. Previously only the host's curated subset produced a symbol layer when the command was put on a button; any other glyph gave none. Curated glyphs resolve exactly as before. |
 | [Empty parameters](Advanced-Menus#menunode) | An empty value in the middle of a parameter list keeps its position instead of being dropped and shifting the values after it; trailing empty values are still dropped. An unset `string` parameter is now empty instead of the literal text `string`. |
 
+## 1.27.0
+
+A command decides which layers the host creates when it is put on a touch
+button, and what is in them. Until now the host always built an icon plus a
+caption, so a command that draws the whole button itself — an
+`IDisplayImageCommand` — got a caption on top of its own image. Nothing changes
+for a command that declares no layout.
+
+**[`CommandDescriptor`](API-Commands#commanddescriptor) additions**
+
+| Member | Purpose |
+| --- | --- |
+| `ButtonLayoutDescriptor? ButtonLayout { get; init; }` | The layers created on assignment. Null (the default) keeps the standard icon-and-caption look. See [`ButtonLayout`](API-Commands#buttonlayout). |
+
+**New types**
+
+| Type | Purpose |
+| --- | --- |
+| [`ButtonLayoutDescriptor`](API-Commands#buttonlayout) | `Mode` plus the `Layers` used by `Custom`. |
+| `ButtonLayoutMode` | `Default`, `None`, `IconOnly`, `CaptionOnly`, `IconAndCaption`, `Custom`. |
+| `ButtonLayerDescriptor` | One layer of a `Custom` layout: kind, glyph or text, size, offset, colour. Sizes are relative to a 90 px key. |
+| `ButtonLayerKind` | `Symbol` or `Text`. |
+
+**Host behavior**
+
+| Item | Purpose |
+| --- | --- |
+| Button editor | Picking a command in the button editor now creates its layers the way the actions panel does, when the button's state has no layers yet. A button that already has layers is left untouched. |
+
 ## 1.26.0
 
 A command can tell which button it is running for. The render call already saw

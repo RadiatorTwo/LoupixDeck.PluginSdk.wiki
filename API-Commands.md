@@ -230,6 +230,10 @@ Composite a fully custom bitmap with [`canvas.DrawImage(bytes, …)`](API-Render
 - For an immediate redraw outside the poll cadence, call
   `host.RequestButtonRefresh(Descriptor.CommandName)`.
 
+> A command that draws the whole button itself should set
+> [`CommandDescriptor.ButtonLayout`](#buttonlayout) to `ButtonLayoutMode.None`; otherwise the
+> host still adds its caption layer when the command is put on a button.
+
 > This command's output is owned by the host: it materializes as a managed layer
 > on the touch button and is swept when the command is removed. The user can move,
 > scale and reorder the layer in the button editor, but not edit its content.
@@ -412,6 +416,7 @@ public sealed class CommandDescriptor
     public string?          ParameterTemplate { get; init; }
     public IReadOnlyList<CommandParameter> Parameters { get; init; } = [];
     public IReadOnlyList<ButtonStateDescriptor> States { get; init; } = [];
+    public ButtonLayoutDescriptor? ButtonLayout { get; init; }
     public bool             HiddenFromMenu    { get; init; }
 }
 
@@ -434,7 +439,69 @@ public sealed class CommandParameter(string name, Type parameterType)
 | `Parameters` | Positional parameter definitions in declaration order. Used by the command builder for editors/validation. |
 | `CommandParameter.DefaultValue` | Optional command-defined starting value, pre-filled by the host when the command is inserted into a sequence. Give adjustment commands (a volume or brightness step) a sensible default here instead of leaving the field blank. Null means no default. *(1.17.0)* |
 | `States` | The [button states this command declares](Advanced-Command-States), in order. Non-empty makes the host create exactly these states on any button the command is assigned to, lock state management in the editor and report the rendered state through `CommandContext.StateName`. Empty (the default) leaves states to the user. *(1.21.0)* |
+| `ButtonLayout` | Which layers the host creates when the command is put on a touch button — [see below](#buttonlayout). Null (the default) keeps the host's standard icon-and-caption look. *(1.27.0)* |
 | `HiddenFromMenu` | When `true` the command is not listed as a plain leaf; it surfaces only through dynamic submenus built by [`IMenuContributor`](Advanced-Menus) (e.g. one entry per OBS scene). The command stays fully registered and executable. |
+
+### ButtonLayout
+
+Putting a command on a touch button — from the button editor or from the actions
+panel — creates the button's layers: the command's `Icon` as a symbol layer with
+the display name as a caption below it (the caption alone, larger, when the
+command declares no icon). `ButtonLayout` lets the command decide instead. The
+default stays as it was, so a command that sets nothing is unchanged.
+
+```csharp
+public sealed class ButtonLayoutDescriptor
+{
+    public ButtonLayoutMode Mode { get; init; } = ButtonLayoutMode.Default;
+    public IReadOnlyList<ButtonLayerDescriptor> Layers { get; init; } = [];   // Mode.Custom only
+}
+
+public sealed class ButtonLayerDescriptor
+{
+    public ButtonLayerKind Kind { get; init; } = ButtonLayerKind.Symbol;
+    public string? Name      { get; init; }   // editor layer name; null = display name
+    public string? Glyph     { get; init; }   // Symbol: MDI glyph; null = CommandDescriptor.Icon
+    public string? Text      { get; init; }   // Text: caption; null = display name
+    public int     TextSize  { get; init; } = 14;
+    public double  IconScale { get; init; } = 0.5;   // Symbol: fraction of the key's short edge
+    public int     OffsetX   { get; init; }
+    public int     OffsetY   { get; init; }
+    public int     BoxWidth  { get; init; }   // Text: 0 fills the key
+    public int     BoxHeight { get; init; }
+    public string? Color     { get; init; }   // "#RRGGBB" or "#AARRGGBB"; null = white
+}
+```
+
+| `Mode` | Layers created |
+|---|---|
+| `Default` | Standard look: icon with the caption below, or the caption alone without an icon. |
+| `None` | None. Use it for a command that draws the whole button itself ([`IDisplayImageCommand`](#idisplayimagecommand)) so no caption ends up on top of its image. |
+| `IconOnly` | The icon, centred. Falls back to the standard look when the icon cannot be resolved. |
+| `CaptionOnly` | The display name, filling the key. |
+| `IconAndCaption` | Same as `Default`, stated explicitly. |
+| `Custom` | Exactly the `Layers` you list, bottom first. |
+
+```csharp
+Descriptor = new CommandDescriptor
+{
+    CommandName  = "HomeAssistant.Entity",
+    DisplayName  = "Entity",
+    Group        = "Home Assistant",
+    ButtonLayout = new ButtonLayoutDescriptor { Mode = ButtonLayoutMode.None }
+};
+```
+
+A few rules:
+
+- Sizes and offsets are given for a 90 px key; the host scales them onto the key it writes to.
+- The layers are created **once**, when the command is assigned. They are ordinary layers the
+  user can edit or delete afterwards; nothing re-applies them. Runtime output of an
+  `IDisplayCommand` / `IDisplayImageCommand` is drawn on top as before.
+- The actions panel replaces the button's existing layers. The button editor creates them only on
+  a button whose state has no layers yet, so picking a command never overwrites the user's work.
+- A layer the host cannot build (an unknown glyph) is skipped; it never fails the assignment.
+- On a host older than 1.27.0 the property is ignored and the standard look is created.
 
 ## CommandContext
 
