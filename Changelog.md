@@ -48,8 +48,8 @@ for a command that declares no layout.
 | --- | --- |
 | [`ButtonLayoutDescriptor`](API-Commands#buttonlayout) | `Mode` plus the `Layers` used by `Custom`. |
 | `ButtonLayoutMode` | `Default`, `None`, `IconOnly`, `CaptionOnly`, `IconAndCaption`, `Custom`. |
-| `ButtonLayerDescriptor` | One layer of a `Custom` layout: kind, glyph or text, size, offset, colour. Sizes are relative to a 90 px key. |
-| `ButtonLayerKind` | `Symbol` or `Text`. |
+| `ButtonLayerDescriptor` | One layer of a `Custom` layout: kind, glyph, picture data or text, size, offset, colour. Sizes are relative to a 90 px key. `ImageData` carries an SVG or bitmap for an icon outside the built-in Material Design Icons catalog (`Symbol`) or a picture of its own (`Image`); the host stores it in its asset store on assignment. `KeepOriginalColors` decides whether a symbol drawn from `ImageData` is tinted. |
+| `ButtonLayerKind` | `Symbol`, `Text` or `Image`. |
 
 **Host behavior**
 

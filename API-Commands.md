@@ -462,9 +462,11 @@ public sealed class ButtonLayerDescriptor
     public ButtonLayerKind Kind { get; init; } = ButtonLayerKind.Symbol;
     public string? Name      { get; init; }   // editor layer name; null = display name
     public string? Glyph     { get; init; }   // Symbol: MDI glyph; null = CommandDescriptor.Icon
+    public byte[]? ImageData { get; init; }   // Symbol / Image: SVG or bitmap file content
+    public bool?   KeepOriginalColors { get; init; }   // Symbol from ImageData; null = auto
     public string? Text      { get; init; }   // Text: caption; null = display name
     public int     TextSize  { get; init; } = 14;
-    public double  IconScale { get; init; } = 0.5;   // Symbol: fraction of the key's short edge
+    public double  IconScale { get; init; } = 0.5;   // Symbol / Image: fraction of the key's short edge
     public int     OffsetX   { get; init; }
     public int     OffsetY   { get; init; }
     public int     BoxWidth  { get; init; }   // Text: 0 fills the key
@@ -482,6 +484,12 @@ public sealed class ButtonLayerDescriptor
 | `IconAndCaption` | Same as `Default`, stated explicitly. |
 | `Custom` | Exactly the `Layers` you list, bottom first. |
 
+| `Kind` | Layer created |
+|---|---|
+| `Symbol` | An icon layer. `Glyph` names any glyph of the built-in Material Design Icons catalog — nothing is stored. With `ImageData` it is drawn from your SVG or bitmap instead (for an icon that is not in the catalog) and takes precedence over `Glyph`. Either way the user can tint it like any icon. |
+| `Text` | A caption from `Text`, sized by `TextSize` and `BoxWidth`/`BoxHeight`. |
+| `Image` | A picture from `ImageData`, always in its own colours, like an image the user added. |
+
 ```csharp
 Descriptor = new CommandDescriptor
 {
@@ -490,6 +498,17 @@ Descriptor = new CommandDescriptor
     Group        = "Home Assistant",
     ButtonLayout = new ButtonLayoutDescriptor { Mode = ButtonLayoutMode.None }
 };
+
+// A logo the catalog does not have, with a caption below it
+ButtonLayout = new ButtonLayoutDescriptor
+{
+    Mode   = ButtonLayoutMode.Custom,
+    Layers =
+    [
+        new ButtonLayerDescriptor { Kind = ButtonLayerKind.Symbol, ImageData = LogoSvgBytes, IconScale = 0.5, OffsetY = -8 },
+        new ButtonLayerDescriptor { Kind = ButtonLayerKind.Text, TextSize = 11, OffsetY = 27, BoxWidth = 88, BoxHeight = 22 }
+    ]
+}
 ```
 
 A few rules:
@@ -500,7 +519,16 @@ A few rules:
   `IDisplayCommand` / `IDisplayImageCommand` is drawn on top as before.
 - The actions panel replaces the button's existing layers. The button editor creates them only on
   a button whose state has no layers yet, so picking a command never overwrites the user's work.
-- A layer the host cannot build (an unknown glyph) is skipped; it never fails the assignment.
+- `ImageData` is the **file content** of an SVG, PNG, JPEG, GIF or WebP; the host recognises the
+  format from the bytes. On assignment the host copies it into its asset store, so the button keeps
+  working when the plugin is removed, and identical data is stored once. Keep it small — the bytes
+  stay in memory with the descriptor while the plugin is loaded. Read it once (an embedded resource
+  in a static field), not on every access.
+- A symbol layer from `ImageData` tints a single-colour picture like a glyph and keeps the colours
+  of a multi-colour one; set `KeepOriginalColors` to decide yourself.
+- A layer the host cannot build — an unknown glyph, data it cannot decode, an image layer without
+  data — is skipped; it never fails the assignment. A symbol layer whose `ImageData` fails falls back
+  to its `Glyph`.
 - On a host older than 1.27.0 the property is ignored and the standard look is created.
 
 ## CommandContext
