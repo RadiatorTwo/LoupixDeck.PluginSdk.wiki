@@ -59,7 +59,7 @@ same way as command descriptors (see [`Tr`](API-Host-Services#translating-runtim
 
 | Place | What happens |
 | --- | --- |
-| Plugins page | The plugin's row shows *Needs attention* instead of a plain loaded state, and its details list every unmet requirement with the message and the install hint. |
+| Plugins page | The plugin's row shows *Needs attention* instead of a plain loaded state, and its details list every unmet requirement with the message and the install hint, and a **Check again** button evaluates them once more — the way to confirm a fix on Windows, where there is no Doctor. |
 | Main window | A dismissible notice in the strip under the device switcher, one per affected plugin, with a **Details** button that opens the plugin's page. A dismissed notice stays hidden until the set of unmet requirements of that plugin changes — a new one appears, or everything was fixed and something went missing again. |
 | Linux Doctor | One warning check per unmet requirement in the *Plugins* category, with the install hint as the fix text. |
 
