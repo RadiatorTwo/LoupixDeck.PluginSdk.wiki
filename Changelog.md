@@ -57,6 +57,23 @@ for a command that declares no layout.
 | --- | --- |
 | Button editor | Picking a command that declares a `ButtonLayout` in the button editor now creates its layers the way the actions panel does, when the button's state has no layers yet. A command without a layout still creates nothing there. A button that already has layers is left untouched. |
 
+**Requirements**
+
+A plugin can report missing system requirements — for example a tool it needs
+on Linux — so the user learns why it does nothing. Optional; a plugin that does
+not implement it is unaffected.
+
+| Type | Purpose |
+| --- | --- |
+| [`IPluginRequirements`](Advanced-Requirements#ipluginrequirements) | Optional interface on the `LoupixPlugin` subclass: `GetRequirements()` returns the plugin's requirements. The host evaluates it after load and on demand, off the startup path. |
+| [`PluginRequirement`](Advanced-Requirements#pluginrequirement) | One requirement: stable `Id`, `Name`, `IsMet`, and an optional `Message` and `InstallHint`, translated through the plugin's `strings.<code>.json`. |
+
+**Host behavior**
+
+| Item | Purpose |
+| --- | --- |
+| [Where the user sees it](Advanced-Requirements#where-the-user-sees-it) | An unmet requirement marks the plugin *Needs attention* on the Plugins page, adds a dismissible notice to the main window (hidden until the set of unmet requirements changes) and a warning in the Linux Doctor. |
+
 ## 1.26.0
 
 A command can tell which button it is running for. The render call already saw

@@ -69,6 +69,7 @@ interfaces, and a few value types. Everything lives in the
 | `FullDisplayFrameContext` | [Full-Display Renderer](Advanced-Full-Display-Renderer#timing) | Per-frame timing snapshot. |
 | `FullDisplayFrameResult` | [Full-Display Renderer](Advanced-Full-Display-Renderer#renderframe-must-be-fast) | What the renderer did this tick — `Skip` / `Frame` / `Final`. |
 | `IScreensaverProvider` | [Screensaver](Advanced-Screensaver#iscreensaverprovider) | Supplies the host's idle screensaver as an `IFullDisplayRenderer`. |
+| `IPluginRequirements` / `PluginRequirement` | [Requirements](Advanced-Requirements#ipluginrequirements) | Optional: reports missing system requirements so the host can show them to the user. |
 | `IPluginSettingsPage` | [Settings Page](Advanced-Settings-Page#ipluginsettingspage) | Exposes user-editable settings. |
 | `PluginSettingDescriptor` | [Settings Page](Advanced-Settings-Page#pluginsettingdescriptor) | One editable setting. |
 | `PluginSettingKind` | [Settings Page](Advanced-Settings-Page#pluginsettingkind) | Editor kind enum. |

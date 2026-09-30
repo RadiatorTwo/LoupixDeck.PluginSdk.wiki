@@ -27,6 +27,7 @@ directory, and is loaded dynamically at startup.
   - [Exclusive Mode](Advanced-Exclusive-Mode) — `IExclusiveModeProvider`, `ExclusiveRenderMode`, HUD/screensaver takeovers
   - [Full-Display Renderer](Advanced-Full-Display-Renderer) — `IFullDisplayRenderer`, raw BGRA frames for video and visualizers
   - [Screensaver](Advanced-Screensaver) — `IScreensaverProvider`, plugin-provided idle screensavers
+  - [Requirements](Advanced-Requirements) — `IPluginRequirements`, reporting missing system requirements
   - [Settings Page](Advanced-Settings-Page) — `IPluginSettingsPage`, schema, actions
 - Operations
   - [Packaging & Distribution](Packaging-and-Distribution)

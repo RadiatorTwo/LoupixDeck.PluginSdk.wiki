@@ -20,6 +20,7 @@
 - [Exclusive mode](Advanced-Exclusive-Mode)
 - [Full-display renderer](Advanced-Full-Display-Renderer)
 - [Screensaver](Advanced-Screensaver)
+- [Requirements](Advanced-Requirements)
 - [Settings page](Advanced-Settings-Page)
 
 **Operations**
