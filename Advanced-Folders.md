@@ -76,6 +76,7 @@ public sealed class FolderEntry
     public int          SlotIndex  { get; init; }
     public string       Text       { get; init; } = string.Empty;
     public byte[]?      Image      { get; init; }
+    public Action<IRenderCanvas>? Render { get; init; }   // 1.28.0
     public PluginColor  BackColor  { get; init; } = PluginColor.Black;
     public PluginColor  TextColor  { get; init; } = PluginColor.White;
     public int          TextSize   { get; init; } = 16;
@@ -92,6 +93,49 @@ A single grid slot. Each entry either:
   and renders a back button automatically).
 
 `Image` is optional PNG-encoded bytes; when `null` the slot is text-only.
+
+### Drawing a slot yourself
+
+*Since SDK 1.28.0.*
+
+`Image` is a fixed-size picture, and the key it lands on is not: the size of a
+key depends on the device and on its calibration (90 px on a Loupedeck Live S,
+74 px on a Razer Stream Controller X or a key set to 74 in the settings). The
+host scales a PNG to fit, which softens a picture that was drawn for exact
+pixels. `Render` avoids that. It is called with an
+[`IRenderCanvas`](API-Rendering) of the key's real size, so you draw at the size
+you get, and [`DrawPixels`](API-Rendering#raw-pixels) puts your own framebuffer
+on it unscaled — the same path a display command uses.
+
+```csharp
+new FolderEntry
+{
+    SlotIndex = slot,
+    Render = canvas =>
+    {
+        // canvas.Width x canvas.Height is the key; nothing is scaled afterwards.
+        uint[] pixels = MyTile.Draw(canvas.Width, canvas.Height);
+        canvas.DrawPixels(pixels, canvas.Width, canvas.Height);
+    },
+    OnPress = () => Select(item)
+}
+```
+
+A slot is composed in this order: background colour, `Image`, `Render`, `Text`.
+A few rules:
+
+- The callback runs on every repaint of the folder — after each `EntriesChanged`
+  and whenever the device redraws — while the host holds its render lock. Draw
+  from data the entry already captured, return quickly, and do not block or
+  touch the UI. The canvas is only valid during the call.
+- An exception is caught and logged; the slot is shown without your layer.
+- Keep `Image` set as well only if you want it drawn underneath; it is not a
+  fallback.
+- A host older than 1.28.0 does not know the member and ignores it. A plugin
+  that has to run there checks [`SdkInfo.Version`](API-Reference#sdkinfo) and
+  sets `Image` instead. Build the entry in a method marked
+  `[MethodImpl(MethodImplOptions.NoInlining)]`, so the JIT does not resolve
+  `Render` on a host whose SDK lacks it.
 
 ## FolderLayout
 
