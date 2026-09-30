@@ -444,11 +444,11 @@ public sealed class CommandParameter(string name, Type parameterType)
 
 ### ButtonLayout
 
-Putting a command on a touch button — from the button editor or from the actions
-panel — creates the button's layers: the command's `Icon` as a symbol layer with
-the display name as a caption below it (the caption alone, larger, when the
-command declares no icon). `ButtonLayout` lets the command decide instead. The
-default stays as it was, so a command that sets nothing is unchanged.
+Putting a command on a touch button from the actions panel creates the button's layers: the
+command's `Icon` as a symbol layer with the display name as a caption below it (the caption alone,
+larger, when the command declares no icon). `ButtonLayout` lets the command decide instead — and
+makes the button editor create them too. Without it the panel keeps this look and the editor
+creates nothing, both exactly as before.
 
 ```csharp
 public sealed class ButtonLayoutDescriptor
@@ -517,7 +517,8 @@ A few rules:
 - The layers are created **once**, when the command is assigned. They are ordinary layers the
   user can edit or delete afterwards; nothing re-applies them. Runtime output of an
   `IDisplayCommand` / `IDisplayImageCommand` is drawn on top as before.
-- The actions panel replaces the button's existing layers. The button editor creates them only on
+- The actions panel replaces the button's existing layers. For a command that declares a
+  `ButtonLayout`, the button editor creates them only on
   a button whose state has no layers yet, so picking a command never overwrites the user's work.
 - `ImageData` is the **file content** of an SVG, PNG, JPEG, GIF or WebP; the host recognises the
   format from the bytes. On assignment the host copies it into its asset store, so the button keeps

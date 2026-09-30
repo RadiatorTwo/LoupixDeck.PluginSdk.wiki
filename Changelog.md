@@ -55,7 +55,7 @@ for a command that declares no layout.
 
 | Item | Purpose |
 | --- | --- |
-| Button editor | Picking a command in the button editor now creates its layers the way the actions panel does, when the button's state has no layers yet. A button that already has layers is left untouched. |
+| Button editor | Picking a command that declares a `ButtonLayout` in the button editor now creates its layers the way the actions panel does, when the button's state has no layers yet. A command without a layout still creates nothing there. A button that already has layers is left untouched. |
 
 ## 1.26.0
 
