@@ -28,6 +28,23 @@ plugins load unchanged.
 | [`CommandDescriptor.Icon`](API-Commands#commanddescriptor) | Resolved against the full Material Design Icons catalog. Previously only the host's curated subset produced a symbol layer when the command was put on a button; any other glyph gave none. Curated glyphs resolve exactly as before. |
 | [Empty parameters](Advanced-Menus#menunode) | An empty value in the middle of a parameter list keeps its position instead of being dropped and shifting the values after it; trailing empty values are still dropped. An unset `string` parameter is now empty instead of the literal text `string`. |
 
+## 1.28.0
+
+A folder slot can draw itself on a canvas of the key's real size. A `FolderEntry`
+could only carry a PNG, which the host has to scale to the key — on a key that is
+not 90 px (a calibrated 74 px key, for example) that softened any picture drawn
+for exact pixels, and a plugin had no way to learn the key size. Nothing changes
+for an entry that sets no `Render`.
+
+**[`FolderEntry`](Advanced-Folders#folderentry) additions**
+
+| Member | Purpose |
+| --- | --- |
+| [`Render`](Advanced-Folders#drawing-a-slot-yourself) | `Action<IRenderCanvas>?` — called with a canvas of the key's real size, after `Image` and before `Text`, so a plugin draws pixel-exact content (`DrawPixels` included) instead of handing over a picture to be scaled. |
+
+A host older than 1.28.0 ignores the member; a plugin that must also run there
+keeps setting `Image` and picks the path from `SdkInfo.Version`.
+
 ## 1.27.0
 
 A command decides which layers the host creates when it is put on a touch
