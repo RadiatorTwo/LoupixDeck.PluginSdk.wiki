@@ -69,7 +69,7 @@ fall back to searching the repository for versions.
 | `repository` | `owner/name` of the GitHub repository the release lives in. Required. |
 | `name`, `description`, `author` | Shown in the store list. |
 | `icon` | Optional HTTPS URL of a square PNG. |
-| `platforms` | `Windows` and/or `Linux`. Empty means both. The store hides a plugin whose platforms don't include the running OS. |
+| `platforms` | Any of `Windows`, `Linux` and `macOS`. Empty means every platform. The store hides a plugin whose platforms don't include the running OS. |
 | `minSdkVersion` | Informational. What decides whether a release loads is `release.sdkVersion` (see [Compatibility](#compatibility)). |
 | `commandPrefixes` | Optional. Prefixes of your `CommandName`s. Lets the host recognise buttons that use your commands on a machine where the plugin was never installed, e.g. from an imported config, and offer the store instead of treating them as shell commands. |
 | `release` | The published version. Required. |
@@ -81,8 +81,8 @@ fall back to searching the repository for versions.
 | `publishedAt` | ISO-8601 UTC timestamp of the release. |
 | `sdkVersion` | Copied from the package's `plugin.json`; decides which LoupixDeck versions are offered this release. Required. |
 | `releaseNotesUrl` | Release page, shown when the notes themselves cannot be loaded. |
-| `packages` | One entry per platform build: either a single `any`, or one or both of `windows` and `linux`. Required, at least one. |
-| `packages[].platform` | `windows`, `linux` or `any` — the suffix of the zip. |
+| `packages` | One entry per platform build: either a single `any`, or one or more of `windows`, `linux` and `macos`. Required, at least one. |
+| `packages[].platform` | `windows`, `linux`, `macos` or `any` — the suffix of the zip. |
 | `packages[].fileName` | `<id>-<version>-<platform>.zip`. |
 | `packages[].downloadUrl` | The release asset, `https://github.com/<repository>/releases/download/<tag>/<fileName>`. |
 | `packages[].sha256` | Lower-case hex SHA-256 of that asset. A download that does not match is refused. |
@@ -99,7 +99,7 @@ never browses your releases looking for them.
 
 | Asset | Content |
 |---|---|
-| `<id>-<version>-<platform>.zip` | `plugin.json` and the plugin files at the zip root. `<platform>` is `windows`, `linux` or `any`. |
+| `<id>-<version>-<platform>.zip` | `plugin.json` and the plugin files at the zip root. `<platform>` is `windows`, `linux`, `macos` or `any`. |
 | `plugin.json` | The same manifest, as a separate file, so the entry can be filled in and checked without unpacking the zip. |
 | `SHA256SUMS` | `sha256sum` output covering the zip. Its hash becomes `packages[].sha256`, and the app verifies every download against it before unpacking. |
 
@@ -107,7 +107,8 @@ Rules:
 
 - `version` in `plugin.json` must be plain `major.minor.patch` and match the tag (`v1.4.0` ↔ `"1.4.0"`).
 - Of the packages listed in the entry, the app takes the one for the running OS, else `any`.
-- A plugin that ships separate Windows and Linux builds lists both under `packages`.
+- A plugin that ships separate builds per OS lists each of them under `packages`.
+- `platform` in `plugin.json` picks the suffix: `Windows` → `windows`, `Linux` → `linux`, `macOS` → `macos`, `All` (or none) → `any`.
 - The release body is shown as the release notes before install and update, read on demand for that one version. When it cannot be read, the dialog links `releaseNotesUrl` instead and the install still proceeds.
 
 ## Release workflow
@@ -166,8 +167,8 @@ artifact as `store-entry.json`:
 
 Paste it as the `release` of your plugin's entry in
 [`plugin-store.json`](https://github.com/RadiatorTwo/LoupixDeck/blob/master/plugin-store.json)
-and open a pull request. If your plugin ships a Windows *and* a Linux package,
-each run emits one — merge both into the same `packages` array.
+and open a pull request. If your plugin ships one package per OS (Windows, Linux,
+macOS), each run emits one — merge them into the same `packages` array.
 
 There is no bot and no token: nothing in your repository can write to the
 LoupixDeck repository, so the pull request is yours to open.

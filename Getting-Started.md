@@ -138,7 +138,7 @@ which DLL to load:
 | `version` | Your plugin's version. Keep in sync with `PluginMetadata.Version`. |
 | `sdkVersion` | SDK contract version you compiled against. The host enforces a **major-version match** (a host on SDK 2.x refuses a plugin built against 1.x). |
 | `entryAssembly` | File name of the DLL containing your `LoupixPlugin` subclass. |
-| `platform` | Target OS: `Windows`, `Linux`, or `All` for cross-platform plugins. Plugins for an OS the current host is not running on are skipped silently. |
+| `platform` | Target OS: `Windows`, `Linux`, `macOS`, or `All` for cross-platform plugins. Plugins for an OS the current host is not running on are skipped silently. |
 
 Make sure the manifest is copied to the build output by adding the following to
 your `.csproj`:

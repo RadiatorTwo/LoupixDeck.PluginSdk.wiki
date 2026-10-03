@@ -19,6 +19,7 @@ plugins load unchanged.
 | [`store-entry.json`](Plugin-Store#getting-the-store-entry) | A release run prints the plugin's catalog entry to the job summary and keeps it in the build artifact. Paste it into a pull request against `plugin-store.json`; there is no bot and no token. |
 | [Validation](Plugin-Store#validation) | A pull request touching the catalog is checked against a JSON schema and against the real packages: the checksum, the `plugin.json` inside the zip, and a version newer than the published one. |
 | [Compatibility](Plugin-Store#compatibility) | The store offers a release only when `release.sdkVersion` is not newer than the host's `SdkInfo.Version` and a package exists for the running OS. The loader keeps the major-version rule. |
+| [macOS packages](Plugin-Store#release-format) | `"platform": "macOS"` in `plugin.json` is accepted by the loader and by `plugin-release.yml`, which publishes it as `<id>-<version>-macos.zip`. The catalog accepts `macOS` in `platforms` and `macos` in `packages`; a Mac host installs its `macos` package, else `any`. Plugins declaring `Windows`, `Linux` or `All` are unaffected. |
 
 **Host behavior**
 
