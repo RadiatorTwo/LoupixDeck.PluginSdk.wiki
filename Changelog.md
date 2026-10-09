@@ -52,6 +52,53 @@ black.
 A host older than 1.31.0 ignores all three; the folder runs there with blank
 strips.
 
+## 1.30.0
+
+A command that declares button states can give each state its own starting look.
+Only the first state could get layers (`CommandDescriptor.ButtonLayout`); the
+others started empty, so a status key had to draw itself to look different per
+state. Nothing changes for a state without a layout.
+
+**[`ButtonStateDescriptor`](Advanced-Command-States#declaring-the-states) additions**
+
+| Member | Purpose |
+| --- | --- |
+| [`Layout`](Advanced-Command-States#a-starting-look-per-state) | `ButtonLayoutDescriptor?` — layers and background colour the state starts with on a touch button. Applied once, when the host creates the states, and only to a state that is still empty. |
+
+A host older than 1.30.0 ignores the member.
+
+## 1.29.0
+
+A touch key can draw a command's value with its own, editable layers. A gauge on
+a touch key had to be drawn by the plugin (`IDisplayImageCommand`), so the user
+could not restyle its arc, text or background. The CT wheel already drew an
+adjustment value with ordinary layers; this opens the same model to touch keys.
+Existing plugins and layouts are unchanged.
+
+**New contract**
+
+| Type | Purpose |
+| --- | --- |
+| [`IValueDisplayCommand`](API-Commands#ivaluedisplaycommand) | A touch-key command reports an `AdjustmentValue` on a poll interval (`UpdateInterval`, `GetValue`) instead of drawing the key. Combines with `IDisplayCommand` / `IDisplayImageCommand`. |
+
+**[`AdjustmentValue`](API-Commands#iadjustmentcommand) additions**
+
+| Member | Purpose |
+| --- | --- |
+| `Detail` | `string?` — optional secondary text, e.g. `"resets in 3h12"`. Drawn only by text layers set to show it; dial indicators ignore it. |
+
+**[`ButtonLayout`](API-Commands#buttonlayout) additions**
+
+| Member | Purpose |
+| --- | --- |
+| `ButtonLayerKind.Indicator` | An arc layer showing an `IValueDisplayCommand` value: track over the sweep, fill up to the value. |
+| `ButtonLayerDescriptor.TrackColor` / `Thickness` / `StartAngle` / `SweepAngle` | Style an indicator layer; null keeps the host's defaults (start 135°, sweep 270°). |
+| `ButtonLayerDescriptor.TextSource` / `ButtonTextSource` | A text layer shows its own `Text`, the reported value's `Text` or its `Detail`. |
+| `ButtonLayoutDescriptor.BackgroundColor` | The key's background colour, set with the layers in every mode. |
+
+A host older than 1.29.0 leaves indicator layers out, shows `Text` for every text
+layer and ignores `BackgroundColor`.
+
 ## 1.28.0
 
 A folder slot can draw itself on a canvas of the key's real size. A `FolderEntry`
