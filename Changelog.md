@@ -29,6 +29,29 @@ plugins load unchanged.
 | [`CommandDescriptor.Icon`](API-Commands#commanddescriptor) | Resolved against the full Material Design Icons catalog. Previously only the host's curated subset produced a symbol layer when the command was put on a button; any other glyph gave none. Curated glyphs resolve exactly as before. |
 | [Empty parameters](Advanced-Menus#menunode) | An empty value in the middle of a parameter list keeps its position instead of being dropped and shifting the values after it; trailing empty values are still dropped. An unset `string` parameter is now empty instead of the literal text `string`. |
 
+## 1.31.0
+
+A plugin folder can use the side strips. While a folder was open, the host
+blanked both strips, so a folder could change a value with a dial but not show
+it. Nothing changes for a folder that uses neither addition: its strips stay
+black.
+
+**New contract**
+
+| Type | Purpose |
+| --- | --- |
+| [`IFolderSideStripProvider`](Advanced-Folders#ifoldersidestripprovider) | Implemented by a folder provider. `CreateSideStripSession(context)` returns a regular `ISideStripSession` per strip while the folder is on screen — whole strip, `ISegmentStripSession`, `IAnimatedSideStripSession`, taps and swipes all work as outside a folder. |
+
+**[`RotaryOverride`](Advanced-Folders#rotaryoverride) additions**
+
+| Member | Purpose |
+| --- | --- |
+| `Label` | `string?` — label drawn in the encoder's strip segment. |
+| `GetValue` | `Func<AdjustmentValue?>?` — value drawn as the host's standard dial indicator; repainted after each turn. |
+
+A host older than 1.31.0 ignores all three; the folder runs there with blank
+strips.
+
 ## 1.28.0
 
 A folder slot can draw itself on a canvas of the key's real size. A `FolderEntry`
