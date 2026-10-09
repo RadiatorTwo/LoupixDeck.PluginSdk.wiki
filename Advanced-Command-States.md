@@ -51,6 +51,7 @@ internal sealed class ToggleRecordingCommand(IObsController obs) : IDisplayImage
 | `CommandDescriptor.States` | Ordered `IReadOnlyList<ButtonStateDescriptor>`; empty (the default) keeps the old behaviour — states stay the user's. |
 | `ButtonStateDescriptor.Name` | The state's name. Persisted in the button config and the id `SetActiveButtonState` / `CommandContext.StateName` use — **never change it once shipped**. |
 | `ButtonStateDescriptor.Description` | Optional one-line explanation shown in the editor. |
+| `ButtonStateDescriptor.Layout` | Optional [`ButtonLayoutDescriptor`](API-Commands#buttonlayout) the state starts with on a touch button — [see below](#a-starting-look-per-state). *(1.30.0)* |
 | `CommandContext.StateName` | The state currently being rendered; `null` on the execute path and on buttons with no declared states. |
 
 A few rules baked into this:
@@ -64,6 +65,51 @@ A few rules baked into this:
   the command that is bound to it, so if a user might assign *Start Recording*
   or *Stop Recording* to the state button, both must declare the recording
   states.
+
+## A starting look per state
+
+*Since SDK 1.30.0.*
+
+[`CommandDescriptor.ButtonLayout`](API-Commands#buttonlayout) only gives the
+first state its layers; without more, the other states start empty and a status
+key has to draw itself to look different per state. `ButtonStateDescriptor.Layout`
+gives each state its own layers and background colour — an hourglass while busy,
+a bell while waiting:
+
+```csharp
+States =
+[
+    new ButtonStateDescriptor
+    {
+        Name   = "Busy",
+        Layout = new ButtonLayoutDescriptor
+        {
+            Mode = ButtonLayoutMode.Custom,
+            BackgroundColor = "#3A2A00",
+            Layers = [ new ButtonLayerDescriptor { Kind = ButtonLayerKind.Symbol, Glyph = "\U000F051F" } ]
+        }
+    },
+    new ButtonStateDescriptor
+    {
+        Name   = "Waiting",
+        Layout = new ButtonLayoutDescriptor
+        {
+            Mode = ButtonLayoutMode.Custom,
+            Layers = [ new ButtonLayerDescriptor { Kind = ButtonLayerKind.Symbol, Glyph = "\U000F009A" } ]
+        }
+    },
+],
+ButtonLayout = new ButtonLayoutDescriptor { Mode = ButtonLayoutMode.None },
+```
+
+- The host fills a state from its layout **once**, when it creates the command's
+  states on a touch button, and only a state that has no layers yet. The user's
+  artwork is never replaced; afterwards these are ordinary layers.
+- A state without a layout behaves as before: the first state gets
+  `ButtonLayout`, the others start empty.
+- Set the command's `ButtonLayout` to `ButtonLayoutMode.None` when every state
+  brings its own, so the first state does not get the standard look on top.
+- A host older than 1.30.0 ignores the member.
 
 ## Rendering per state
 

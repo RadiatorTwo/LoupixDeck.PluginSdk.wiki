@@ -114,7 +114,10 @@ public interface IAdjustmentCommand : IPluginCommand
     string?          GetValueText   (CommandContext ctx) => GetValue(ctx)?.Text; // 1.25.0
 }
 
-public readonly record struct AdjustmentValue(double Normalized, string? Text);  // 1.25.0
+public readonly record struct AdjustmentValue(double Normalized, string? Text)  // 1.25.0
+{
+    public string? Detail { get; init; }                                          // 1.29.0
+}
 ```
 
 A rotary-encoder *value adjustment*: a continuous parameter the user dials
@@ -132,6 +135,9 @@ up/down (volume, brightness, zoom), with a press to reset or commit. Set
 factor and a fan speed all reduce to a position and a caption, and a renderer that
 knew which one it was drawing could not stay generic. Anything the position cannot
 express — a mute state, a unit — belongs in `Text`, or in your own renderer.
+`Detail` is an optional secondary text (`"resets in 3h12"` next to `"67%"`). Only
+text layers set to show it draw it ([`IValueDisplayCommand`](#ivaluedisplaycommand));
+dial indicators ignore it. *(1.29.0)*
 
 **Host dispatch.** The rotary path routes an adjustment command away from
 `Execute`: a turn calls `ApplyAdjustment` with the encoder's tick delta, a knob
@@ -403,6 +409,64 @@ For a **one-shot** animation, return `AnimationFrameInfo.Final(n)` on the last
 frame so the host stops ticking and holds it; return `AnimationFrameInfo.Skip()`
 on any tick where you have nothing new to draw.
 
+## IValueDisplayCommand
+
+*Since SDK 1.29.0.*
+
+```csharp
+public interface IValueDisplayCommand : IPluginCommand
+{
+    TimeSpan         UpdateInterval { get; }
+    AdjustmentValue? GetValue(CommandContext ctx);
+}
+```
+
+Reports a value that the touch button draws with its **own layers**, so the
+user can restyle every part of it in the button editor — arc, text, background.
+Use it for gauges, levels and progress. The plugin supplies only the numbers;
+set `SupportedTargets` to `ButtonTargets.TouchButton`.
+
+| Member | Notes |
+|---|---|
+| `UpdateInterval` | How often the host polls `GetValue`. |
+| `GetValue(ctx)` | The current value, or `null` when there is none. Runs on the polling timer: fast, synchronous, no side effects — return a cached value that an asynchronous data path keeps up to date. |
+
+Where the value goes:
+
+- An **indicator** layer ([`ButtonLayerKind.Indicator`](#buttonlayout)) draws an
+  arc filled to `AdjustmentValue.Normalized` (0–1). `double.NaN` means no arc.
+- A text layer whose `TextSource` is **Value** shows `AdjustmentValue.Text`; one
+  whose source is **Detail** shows `AdjustmentValue.Detail`.
+- `null` draws neither.
+
+Declare the layers the button starts with in
+[`CommandDescriptor.ButtonLayout`](#buttonlayout). The user can then move,
+restyle or delete them like any other layer:
+
+```csharp
+ButtonLayout = new ButtonLayoutDescriptor
+{
+    Mode = ButtonLayoutMode.Custom,
+    BackgroundColor = "#FF551C",
+    Layers =
+    [
+        new ButtonLayerDescriptor
+        {
+            Kind = ButtonLayerKind.Indicator, Name = "Usage arc", IconScale = 0.82,
+            Color = "#FFFFFF", TrackColor = "#33000000", Thickness = 0.09,
+            StartAngle = -90, SweepAngle = 360
+        },
+        new ButtonLayerDescriptor { Kind = ButtonLayerKind.Text, Name = "Percent", TextSource = ButtonTextSource.Value, TextSize = 18 },
+        new ButtonLayerDescriptor { Kind = ButtonLayerKind.Text, Name = "Reset", TextSource = ButtonTextSource.Detail, TextSize = 9, OffsetY = 14 }
+    ]
+}
+```
+
+`host.RequestButtonRefresh(name)` re-reads the value immediately. The interface
+combines with `IDisplayCommand` and `IDisplayImageCommand`: the value feeds the
+button's layers and the display command still draws its own layer, both on
+`UpdateInterval`.
+
 ## CommandDescriptor
 
 ```csharp
@@ -455,6 +519,7 @@ public sealed class ButtonLayoutDescriptor
 {
     public ButtonLayoutMode Mode { get; init; } = ButtonLayoutMode.Default;
     public IReadOnlyList<ButtonLayerDescriptor> Layers { get; init; } = [];   // Mode.Custom only
+    public string? BackgroundColor { get; init; }   // "#RRGGBB"; null = unchanged (1.29.0)
 }
 
 public sealed class ButtonLayerDescriptor
@@ -471,8 +536,15 @@ public sealed class ButtonLayerDescriptor
     public int     OffsetY   { get; init; }
     public int     BoxWidth  { get; init; }   // Text: 0 fills the key
     public int     BoxHeight { get; init; }
-    public string? Color     { get; init; }   // "#RRGGBB" or "#AARRGGBB"; null = white
+    public string? Color     { get; init; }   // "#RRGGBB" or "#AARRGGBB"; null = white; Indicator: the fill
+    public ButtonTextSource TextSource { get; init; } = ButtonTextSource.Text;   // Text (1.29.0)
+    public string? TrackColor { get; init; }  // Indicator: unfilled track (1.29.0)
+    public double? Thickness  { get; init; }  // Indicator: stroke width, fraction of the arc's box (1.29.0)
+    public double? StartAngle { get; init; }  // Indicator: degrees clockwise from 3 o'clock; default 135 (1.29.0)
+    public double? SweepAngle { get; init; }  // Indicator: degrees; 360 = full ring; default 270 (1.29.0)
 }
+
+public enum ButtonTextSource { Text, Value, Detail }   // 1.29.0
 ```
 
 | `Mode` | Layers created |
@@ -489,6 +561,16 @@ public sealed class ButtonLayerDescriptor
 | `Symbol` | An icon layer. `Glyph` names any glyph of the built-in Material Design Icons catalog — nothing is stored. With `ImageData` it is drawn from your SVG or bitmap instead (for an icon that is not in the catalog) and takes precedence over `Glyph`. Either way the user can tint it like any icon. |
 | `Text` | A caption from `Text`, sized by `TextSize` and `BoxWidth`/`BoxHeight`. |
 | `Image` | A picture from `ImageData`, always in its own colours, like an image the user added. |
+| `Indicator` | An arc showing the value of an [`IValueDisplayCommand`](#ivaluedisplaycommand): a track (`TrackColor`) over the whole sweep and a fill (`Color`) up to the value. `IconScale` is the fraction of the key's short edge the arc's square box fills; `Thickness`, `StartAngle` and `SweepAngle` shape it. Draws nothing while the command reports no value. *(1.29.0)* |
+
+A text layer's `TextSource` picks its text: `Text` (the layer's own `Text`, the
+default), `Value` (`AdjustmentValue.Text`) or `Detail` (`AdjustmentValue.Detail`)
+of an [`IValueDisplayCommand`](#ivaluedisplaycommand), so value text keeps every
+styling option the user has for text. *(1.29.0)*
+
+`BackgroundColor` sets the key's own background colour along with the layers, in
+every mode; the user changes it like any other background. Null leaves the
+background as it is. *(1.29.0)*
 
 ```csharp
 Descriptor = new CommandDescriptor
@@ -531,6 +613,10 @@ A few rules:
   data — is skipped; it never fails the assignment. A symbol layer whose `ImageData` fails falls back
   to its `Glyph`.
 - On a host older than 1.27.0 the property is ignored and the standard look is created.
+- On a host older than 1.29.0 an `Indicator` layer is left out, `TextSource` is ignored (the layer
+  shows `Text`) and `BackgroundColor` has no effect.
+- A command that declares [button states](Advanced-Command-States) can give each state its own
+  starting layers with [`ButtonStateDescriptor.Layout`](Advanced-Command-States#a-starting-look-per-state). *(1.30.0)*
 
 ## CommandContext
 

@@ -13,7 +13,7 @@ interfaces, and a few value types. Everything lives in the
 | `IPluginCommand` | [Commands](API-Commands#ipluginCommand) | A single user-assignable action. |
 | `CommandDescriptor` | [Commands](API-Commands#commanddescriptor) | Declarative command metadata (name, group, parameters). |
 | `CommandParameter` | [Commands](API-Commands#commanddescriptor) | One positional parameter on a `CommandDescriptor` — name + CLR type. |
-| `ButtonStateDescriptor` | [Command States](Advanced-Command-States#declaring-the-states) | One button state a command declares in `CommandDescriptor.States` (1.21.0). |
+| `ButtonStateDescriptor` | [Command States](Advanced-Command-States#declaring-the-states) | One button state a command declares in `CommandDescriptor.States` (1.21.0), optionally with its own starting `Layout` (1.30.0). |
 | `CommandContext` | [Commands](API-Commands#commandcontext) | Execution context (parameters, target, device, host, sequence siblings). |
 | `SequenceCommand` | [Commands](API-Commands#commandcontext) | One command of the button's `&&`-joined sequence (name + parsed parameters). |
 | `ButtonTargets` | [Commands](API-Commands#buttontargets) | Flags enum filtering which button types accept the command. |
@@ -34,7 +34,9 @@ interfaces, and a few value types. Everything lives in the
 |---|---|---|
 | `IDisplayCommand` | [Commands](API-Commands#idisplaycommand) | A command that also renders dynamic text on a touch button. |
 | `IAdjustmentCommand` | [Commands](API-Commands#iadjustmentcommand) | A rotary-encoder value adjustment (turn = `ApplyAdjustment`, press = `ApplyReset`, dial indicator = `GetValue`). |
-| `AdjustmentValue` | [Commands](API-Commands#iadjustmentcommand) | An adjustment's current value: `Normalized` (0–1) plus short `Text`. Domain-free by design (1.25.0). |
+| `AdjustmentValue` | [Commands](API-Commands#iadjustmentcommand) | An adjustment's current value: `Normalized` (0–1) plus short `Text`. Domain-free by design (1.25.0). Optional `Detail` text (1.29.0). |
+| `IValueDisplayCommand` | [Commands](API-Commands#ivaluedisplaycommand) | A command that reports a value the touch button's own indicator and text layers draw (1.29.0). |
+| `ButtonLayoutDescriptor` / `ButtonLayerDescriptor` | [Commands](API-Commands#buttonlayout) | The layers a command creates on a touch button (1.27.0); `Indicator` layers, `ButtonTextSource` and `BackgroundColor` (1.29.0). |
 | `CommandMigration` | [Command migrations](Advanced-Command-Migrations) | A rewrite rule moving an old rotary triad onto the command that replaced it, applied once per config (1.25.0). |
 | `IDisplayImageCommand` | [Commands](API-Commands#idisplayimagecommand) | A command that draws a dynamic touch-button image onto an `IRenderCanvas`. |
 | `IAnimatedDisplayCommand` | [Commands](API-Commands#ianimateddisplaycommand) | A command that draws an *animated* touch button, driven by the host's animation scheduler at a `TargetFps`. |
