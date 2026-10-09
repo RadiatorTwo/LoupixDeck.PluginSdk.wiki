@@ -44,7 +44,7 @@ public interface IFolderProvider
 |---|---|
 | `Title` | Folder title shown by the host (header bar, breadcrumb). |
 | `BuildEntries()` | Returns the current slot content. Called whenever the host needs to redraw — keep it cheap and side-effect-free (read from cached state). |
-| `RotaryOverrides` | Per-rotary-encoder behavior while the folder is open. Keyed by rotary index (0 = first encoder). Encoders not present in the map keep their default behavior. |
+| `RotaryOverrides` | Per-rotary-encoder behavior while the folder is open. Keyed by rotary index (0 = first encoder). Encoders not present in the map do nothing while the folder is open. |
 | `OnEnter()` | Called once when the folder is pushed onto the stack. Subscribe to data sources here. |
 | `OnExit()` | Called once when the folder is popped. **Unsubscribe everything you subscribed in `OnEnter`** — otherwise you leak handlers across re-entries. |
 | `EntriesChanged` | Raise to tell the host the entries (or their displayed data) changed and the folder view must be redrawn. |
@@ -186,11 +186,102 @@ public sealed class RotaryOverride
     public Func<Task>? OnLeft  { get; init; }
     public Func<Task>? OnRight { get; init; }
     public Func<Task>? OnPress { get; init; }
+    public string?     Label   { get; init; }                  // 1.31.0
+    public Func<AdjustmentValue?>? GetValue { get; init; }     // 1.31.0
 }
 ```
 
 Use when the folder needs the rotary encoders to do something context-specific
 — e.g. scroll a long list, dial a value, confirm a selection.
+
+| Member | Notes |
+|---|---|
+| `OnLeft` / `OnRight` / `OnPress` | Run on a turn or press of that encoder while the folder is open. |
+| `Label` | Text the host draws in the encoder's side-strip segment, like a configured dial's label. *(1.31.0)* |
+| `GetValue` | Live [`AdjustmentValue`](API-Commands#iadjustmentcommand) the host draws as the standard dial indicator (bar plus value text, under `Label`), like a dial bound to an `IAdjustmentCommand`. Pulled on every strip repaint, outside the render lock. The host repaints after `OnLeft` / `OnRight`; when the value moves for another reason, raise `EntriesChanged`. *(1.31.0)* |
+
+`Label` and `GetValue` only show on devices with side strips (Loupedeck Live,
+Loupedeck CT, Razer Stream Controller). Rotary index 0–2 are the left column top
+to bottom, 3–5 the right column.
+
+## Side strips inside a folder
+
+*Since SDK 1.31.0.*
+
+While a folder is open it also owns the two side strips. What the host shows
+there, per strip:
+
+| The folder… | The strip shows |
+|---|---|
+| implements `IFolderSideStripProvider` and its session draws | the session's picture |
+| sets `Label` / `GetValue` on the strip's encoders | the host's dial indicators |
+| does neither | black, as before 1.31.0 |
+
+The two can be mixed: a session whose `RenderStrip` returns `false` hands the
+strip back to the host, which composes it from segments.
+
+### IFolderSideStripProvider
+
+```csharp
+public interface IFolderSideStripProvider
+{
+    ISideStripSession? CreateSideStripSession(SideStripContext context);
+}
+```
+
+Implement it on the folder provider itself. The returned object is a regular
+[`ISideStripSession`](Advanced-Side-Strips#isidestripsession), so everything a
+[side-strip provider](Advanced-Side-Strips) can do works inside the folder:
+
+| Capability | Inside a folder |
+|---|---|
+| `RenderStrip` | Draws the whole 60×270 strip. Return `false` to let the host compose it from segments. |
+| [`ISegmentStripSession`](Advanced-Side-Strips#segment-override-segmented-mode) | `RenderSegment` draws single segments; a declined segment shows that encoder's `Label` / `GetValue`. |
+| [`IAnimatedSideStripSession`](Advanced-Side-Strips#animated-strips-scheduler-driven) | Driven by the host's animation scheduler. |
+| `StripChanged` | Repaints the strip. |
+| `OnStripTapped` / `OnStripSwiped` | Receive taps and vertical swipes on the strip. |
+
+Differences from a strip outside a folder:
+
+- **The context describes the folder's encoders.** `SideStripContext.Rotaries`
+  carries `Label` and `GetValue` from `RotaryOverrides`; the command strings are
+  empty. `RequestNextPage` / `RequestPreviousPage` do nothing — rotary pages are
+  frozen while a folder is open, and a swipe never pages them.
+- **One session per visible folder.** The host asks when the folder becomes the
+  one on screen (opened, or returned to from a sub-folder) and disposes the
+  session when another folder covers it, when it closes, and when something else
+  takes the strips over (device off, screensaver, full-display renderer,
+  exclusive mode). It asks again when the folder is shown after a takeover.
+  Return `null` to leave a side to the host.
+- **The window is not affected.** The strips are drawn on the device; the
+  LoupixDeck window keeps showing the page.
+
+```csharp
+internal sealed class MixerFolder(Mixer mixer) : FolderProviderBase, IFolderSideStripProvider
+{
+    public override string Title => "Mixer";
+
+    public override IReadOnlyList<FolderEntry> BuildEntries() => …;
+
+    public override IReadOnlyDictionary<int, RotaryOverride> RotaryOverrides =>
+        mixer.Channels.Take(6).Select((ch, i) => (ch, i)).ToDictionary(
+            x => x.i,
+            x => new RotaryOverride
+            {
+                Label    = x.ch.Name,
+                GetValue = () => new AdjustmentValue(x.ch.Level, $"{x.ch.Level:P0}"),
+                OnLeft   = () => x.ch.NudgeAsync(-0.02),
+                OnRight  = () => x.ch.NudgeAsync(+0.02),
+            });
+
+    // Optional: draw the strips yourself instead of the host's indicators.
+    public ISideStripSession? CreateSideStripSession(SideStripContext context) =>
+        new MeterStripSession(mixer, context);
+}
+```
+
+A host older than 1.31.0 never calls `CreateSideStripSession` and ignores
+`Label` / `GetValue`; the folder works there with blank strips.
 
 ## PluginColor
 

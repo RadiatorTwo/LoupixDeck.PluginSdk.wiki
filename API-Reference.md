@@ -59,7 +59,8 @@ interfaces, and a few value types. Everything lives in the
 | `FolderEntry` | [Folder Navigation](Advanced-Folders#folderentry) | A single grid slot in a folder. |
 | `FolderLayout` | [Folder Navigation](Advanced-Folders#folderlayout) | 5×3 grid geometry constants, kept for source compatibility. |
 | `FolderGridInfo` | [Folder Navigation](Advanced-Folders#foldergridinfo) | Real key grid of the active device, from `IPluginHost.FolderGrid` (1.22.0). |
-| `RotaryOverride` | [Folder Navigation](Advanced-Folders#rotaryoverride) | Per-encoder behavior while a folder is open. |
+| `RotaryOverride` | [Folder Navigation](Advanced-Folders#rotaryoverride) | Per-encoder behavior while a folder is open, plus the label and value its side-strip segment shows (1.31.0). |
+| `IFolderSideStripProvider` | [Folder Navigation](Advanced-Folders#ifoldersidestripprovider) | Lets an open folder drive the side strips with a regular strip session (1.31.0). |
 | `IExclusiveModeProvider` | [Exclusive Mode](Advanced-Exclusive-Mode#iexclusivemodeprovider) | Device takeover (HUD, screensaver, video). |
 | `ExclusiveControlScope` | [Exclusive Mode](Advanced-Exclusive-Mode#selective-control-override-scope) | Flags enum selecting which control categories a provider overrides; the rest keep their normal assignments. |
 | `ExclusiveRenderMode` | [Exclusive Mode](Advanced-Exclusive-Mode#exclusiverendermode) | How the host pushes a provider's frames (full screen / grid / dirty tiles / single tile / none). |

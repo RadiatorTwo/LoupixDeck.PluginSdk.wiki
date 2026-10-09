@@ -168,12 +168,15 @@ Rules that come with the animated path:
 - **`RenderStrip` is still mandatory and must draw the current animation state.**
   The host uses it for the authoritative repaint on attachment, on a rotary page
   change, and after a takeover (screensaver, full-display renderer, exclusive
-  mode, folder navigation, device-off) gives the strip back.
+  mode, folder navigation, device-off) gives the strip back. A folder can bring
+  its own strip session — see
+  [Side strips inside a folder](Advanced-Folders#side-strips-inside-a-folder).
 - **`StripChanged` changes meaning.** For an animated session it no longer
   triggers a full redraw; it means "render the next frame now", and it resumes a
   session that ended a sequence with `Final(n)`.
 - **You yield to every display owner.** Ticking stops while the screensaver, a
-  full-display renderer, folder navigation or an exclusive provider owning
+  full-display renderer, folder navigation (unless the session is the folder's
+  own) or an exclusive provider owning
   `SideDisplays` is active, and while the user is swiping or paging that strip. It
   resumes by itself afterwards.
 - **Threading.** `RenderStripFrame` runs off the UI thread, synchronously; keep it
