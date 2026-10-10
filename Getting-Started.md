@@ -3,6 +3,17 @@
 This walkthrough builds a minimal LoupixDeck plugin that contributes a single
 command — clicking the assigned button writes a line to the host log.
 
+> **Shortcut:** the [plugin tool](Plugin-Tool) creates steps 1 to 4 for you,
+> against the latest SDK on nuget.org:
+>
+> ```bash
+> dotnet tool install -g LoupixDeck.PluginTool
+> loupix new Hello
+> ```
+>
+> `loupix install` then covers steps 5 and 6. The walkthrough below shows what
+> the generated files do.
+
 ## Prerequisites
 
 - [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0)

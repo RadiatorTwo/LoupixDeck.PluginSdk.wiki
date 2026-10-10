@@ -2,6 +2,7 @@
 
 **Getting started**
 - [First plugin](Getting-Started)
+- [Plugin tool](Plugin-Tool)
 
 **API reference**
 - [Overview](API-Reference)

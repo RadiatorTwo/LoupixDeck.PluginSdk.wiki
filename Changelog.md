@@ -21,6 +21,12 @@ plugins load unchanged.
 | [Compatibility](Plugin-Store#compatibility) | The store offers a release only when `release.sdkVersion` is not newer than the host's `SdkInfo.Version` and a package exists for the running OS. The loader keeps the major-version rule. |
 | [macOS packages](Plugin-Store#release-format) | `"platform": "macOS"` in `plugin.json` is accepted by the loader and by `plugin-release.yml`, which publishes it as `<id>-<version>-macos.zip`. The catalog accepts `macOS` in `platforms` and `macos` in `packages`; a Mac host installs its `macos` package, else `any`. Plugins declaring `Windows`, `Linux` or `All` are unaffected. |
 
+**Tooling**
+
+| Item | Purpose |
+| --- | --- |
+| [`loupix`](Plugin-Tool) | .NET tool `LoupixDeck.PluginTool`, released with the SDK under the same version. `loupix new <Name>` creates a plugin project against the latest SDK on nuget.org, `loupix pack` writes the store release files locally, `loupix install` installs a plugin into the local plugins folder. |
+
 **Host behavior**
 
 | Item | Purpose |
