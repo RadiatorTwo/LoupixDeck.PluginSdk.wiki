@@ -21,12 +21,6 @@ plugins load unchanged.
 | [Compatibility](Plugin-Store#compatibility) | The store offers a release only when `release.sdkVersion` is not newer than the host's `SdkInfo.Version` and a package exists for the running OS. The loader keeps the major-version rule. |
 | [macOS packages](Plugin-Store#release-format) | `"platform": "macOS"` in `plugin.json` is accepted by the loader and by `plugin-release.yml`, which publishes it as `<id>-<version>-macos.zip`. The catalog accepts `macOS` in `platforms` and `macos` in `packages`; a Mac host installs its `macos` package, else `any`. Plugins declaring `Windows`, `Linux` or `All` are unaffected. |
 
-**Tooling**
-
-| Item | Purpose |
-| --- | --- |
-| [`loupix`](Plugin-Tool) | .NET tool `LoupixDeck.PluginTool`, released with the SDK under the same version. `loupix new <Name>` creates a plugin project against the latest SDK on nuget.org, `loupix pack` writes the store release files locally, `loupix install` installs a plugin into the local plugins folder. A single NativeAOT executable for win-x64, linux-x64, osx-x64 and osx-arm64; installing needs the .NET 10 SDK. |
-
 **Host behavior**
 
 | Item | Purpose |
@@ -34,6 +28,17 @@ plugins load unchanged.
 | [`MenuNode.Parameters`](Advanced-Menus#menunode) | Matched to the command's parameters by name, case-insensitively, and taking precedence over a declared default. Previously only the first value was applied and every other parameter fell back to its default. Also applies to `MenuCommandRef` in rotary groups and dial presets. A dictionary whose keys match no parameter keeps the legacy first-value behavior. |
 | [`CommandDescriptor.Icon`](API-Commands#commanddescriptor) | Resolved against the full Material Design Icons catalog. Previously only the host's curated subset produced a symbol layer when the command was put on a button; any other glyph gave none. Curated glyphs resolve exactly as before. |
 | [Empty parameters](Advanced-Menus#menunode) | An empty value in the middle of a parameter list keeps its position instead of being dropped and shifting the values after it; trailing empty values are still dropped. An unset `string` parameter is now empty instead of the literal text `string`. |
+
+## 1.31.1
+
+Adds the [plugin tool](Plugin-Tool). The SDK contract is unchanged: plugins
+built against 1.31.0 load as before.
+
+**Tooling**
+
+| Item | Purpose |
+| --- | --- |
+| [`loupix`](Plugin-Tool) | .NET tool `LoupixDeck.PluginTool`, released with the SDK under the same version. `loupix new <Name>` creates a plugin project against the latest SDK on nuget.org, `loupix pack` writes the store release files locally, `loupix install` installs a plugin into the local plugins folder. A single NativeAOT executable for win-x64, linux-x64, osx-x64 and osx-arm64; installing needs the .NET 10 SDK. |
 
 ## 1.31.0
 

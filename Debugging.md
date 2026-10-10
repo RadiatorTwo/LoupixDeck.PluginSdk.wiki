@@ -8,28 +8,29 @@ first.
 
 ## Where the host looks for plugins
 
-The plugin root is a `plugins\` folder **next to the LoupixDeck executable** —
-the host resolves it as `AppContext.BaseDirectory\plugins\`, regardless of OS.
-There is no per-user app-data location.
+The host scans two plugin roots. Each immediate subfolder that contains a
+`plugin.json` is one plugin:
 
-A typical install on Windows therefore looks like:
+| Root | Path | Used for |
+| --- | --- | --- |
+| User | `~/.config/LoupixDeck/plugins/` (Windows: `%USERPROFILE%\.config\LoupixDeck\plugins\`) | Plugins installed from the [Plugin Store](Plugin-Store), from a zip, or by `loupix install`. Writable without admin rights, so use this one during development. |
+| Bundled | `plugins/` next to the LoupixDeck executable (`AppContext.BaseDirectory`) | Plugins shipped with an install. |
+
+A **Debug build of the host** uses `~/.config/LoupixDeck/debug/` instead, so its
+user root is `~/.config/LoupixDeck/debug/plugins/` (`loupix install --debug`
+targets it).
+
+When both roots contain the same `id`, the user copy wins if its version is the
+same or newer.
 
 ```
-C:\Program Files\LoupixDeck\
-├── LoupixDeck.exe
-├── (host assemblies)
-└── plugins\
-    └── myplugin\               ← matches PluginMetadata.Id
-        ├── plugin.json         ← required manifest (read before the DLL)
-        ├── MyPlugin.dll
-        ├── (runtime deps)
-        └── settings.json       ← created by the host on first save
+~/.config/LoupixDeck/plugins/
+└── myplugin/               ← matches PluginMetadata.Id
+    ├── plugin.json         ← required manifest (read before the DLL)
+    ├── MyPlugin.dll
+    ├── (runtime deps)
+    └── settings.json       ← created by the host on first save
 ```
-
-The host scans every immediate subfolder of `plugins\` for a `plugin.json`.
-If the install directory is not writable for your user (a typical
-`Program Files` install is not), either run LoupixDeck from a writable
-location during development or grant write access to the `plugins\` folder.
 
 ## The inner loop
 
@@ -37,8 +38,10 @@ location during development or grant write access to the `plugins\` folder.
    symbols and unoptimized code).
 2. **Stop LoupixDeck** if it is running. Windows holds a file lock on loaded
    DLLs; you cannot overwrite them while the host is up.
-3. **Copy** the build output into `<plugin root>/<id>/`. A post-build copy is
+3. **Copy** the build output into `<user plugin root>/<id>/`. A post-build copy is
    the most reliable way to keep the folder in sync — see snippet below.
+   `loupix install` also copies the plugin there, but it builds Release without
+   symbols: good for trying a plugin out, not for breakpoints.
 4. **Start LoupixDeck**.
 5. **Attach** your debugger to the host process:
    - **Rider / Visual Studio:** *Debug → Attach to Process…* → pick the
@@ -50,19 +53,21 @@ location during development or grant write access to the `plugins\` folder.
 
 ### Post-build copy
 
-Add this to your plugin `.csproj` so every build lands in the host's plugin
-folder. Point `LoupixDeckDir` at *your* LoupixDeck install — the host
-resolves its plugin root as `<install dir>\plugins\`.
+Add this to your plugin `.csproj` so every build lands in the user plugin
+folder. It resolves the folder the way the host does: `$HOME`, or the user
+profile when `HOME` is unset (Windows). For a Debug build of the host, set
+`PluginRoot` to `.../.config/LoupixDeck/debug/plugins`.
 
 ```xml
 <PropertyGroup>
-  <!-- Path to the folder that contains LoupixDeck.exe -->
-  <LoupixDeckDir>C:\Program Files\LoupixDeck</LoupixDeckDir>
+  <PluginHome Condition="'$(HOME)' != ''">$(HOME)</PluginHome>
+  <PluginHome Condition="'$(HOME)' == ''">$(USERPROFILE)</PluginHome>
+  <PluginRoot Condition="'$(PluginRoot)' == ''">$(PluginHome)/.config/LoupixDeck/plugins</PluginRoot>
 </PropertyGroup>
 
 <Target Name="CopyToPluginFolder" AfterTargets="Build">
   <PropertyGroup>
-    <PluginInstallDir>$(LoupixDeckDir)\plugins\$(AssemblyName.ToLower())</PluginInstallDir>
+    <PluginInstallDir>$(PluginRoot)/$(AssemblyName.ToLower())</PluginInstallDir>
   </PropertyGroup>
   <MakeDir Directories="$(PluginInstallDir)" />
   <ItemGroup>

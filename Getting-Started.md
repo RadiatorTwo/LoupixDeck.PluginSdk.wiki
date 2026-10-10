@@ -57,13 +57,11 @@ Continue with [Next steps](#next-steps).
 
 ### Prerequisites
 
-- [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0)
-- An IDE that supports .NET 9 (Rider, Visual Studio 2022 17.12+, or VS Code with
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- An IDE that supports .NET 10 (Rider, Visual Studio 2026, or VS Code with
   the C# Dev Kit)
 - LoupixDeck installed locally so you can drop the built plugin into its plugin
   folder and watch it load
-- A local copy of the `LoupixDeck.PluginSdk` NuGet package (build the SDK
-  repository once — it writes the `.nupkg` to `./nupkg/`)
 
 ### 1. Create the project
 
@@ -79,28 +77,48 @@ new plugins and keep existing `net9.0` ones as they are. *(Multi-targeting since
 
 ### 2. Reference the SDK
 
-The SDK is consumed as a NuGet package from a local feed. Add a `nuget.config`
-next to the `.csproj`:
-
-```xml
-<?xml version="1.0" encoding="utf-8"?>
-<configuration>
-  <packageSources>
-    <add key="LoupixDeck.PluginSdk" value="..\..\LoupixDeck.PluginSdk\nupkg" />
-    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
-  </packageSources>
-</configuration>
-```
-
-Then reference the package:
+The SDK is published on [nuget.org](https://www.nuget.org/packages/LoupixDeck.PluginSdk).
+Reference the latest version:
 
 ```powershell
-dotnet add package LoupixDeck.PluginSdk --version 1.21.*
+dotnet add package LoupixDeck.PluginSdk
 ```
 
-> **Important:** Do **not** copy the SDK DLL into your plugin's output folder.
-> The host provides the SDK assembly — bundling it causes load conflicts. The
-> default NuGet behavior is correct; do not set `<Private>true</Private>`.
+Then adjust the `.csproj` so the host can load the plugin:
+
+```xml
+<PropertyGroup>
+  <!-- Produces a .deps.json and copies dependencies next to the plugin DLL. -->
+  <EnableDynamicLoading>true</EnableDynamicLoading>
+  <!-- Output goes to bin/Release/ instead of bin/Release/net10.0/. -->
+  <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+</PropertyGroup>
+
+<ItemGroup>
+  <PackageReference Include="LoupixDeck.PluginSdk" Version="1.31.1">
+    <ExcludeAssets>runtime</ExcludeAssets>
+  </PackageReference>
+</ItemGroup>
+```
+
+> **Important:** Do **not** ship the SDK DLL with your plugin. The host
+> provides the SDK assembly, and bundling it causes load conflicts.
+> `<ExcludeAssets>runtime</ExcludeAssets>` keeps `LoupixDeck.PluginSdk.dll`
+> out of the build output while you still compile against it.
+
+If a plugin sits inside another repository that uses central package management
+(`Directory.Packages.props`), restore fails with NU1008 on the versioned
+`PackageReference`. Add a `Directory.Build.props` next to the `.csproj` that
+stops the parent files, as [`loupix new`](Plugin-Tool#loupix-new) does:
+
+```xml
+<Project>
+  <PropertyGroup>
+    <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
+    <ImportDirectoryPackagesProps>false</ImportDirectoryPackagesProps>
+  </PropertyGroup>
+</Project>
+```
 
 ### 3. Write the plugin
 
@@ -177,9 +195,9 @@ which DLL to load:
   "id": "hello",
   "name": "Hello Plugin",
   "version": "1.0.0",
-  "sdkVersion": "1.23",
+  "sdkVersion": "1.31",
   "entryAssembly": "MyPlugin.dll",
-  "platform": "Windows"
+  "platform": "All"
 }
 ```
 
@@ -209,23 +227,25 @@ your `.csproj`:
 dotnet build -c Release
 ```
 
-The output lands in `bin/Release/net10.0/` and contains both `MyPlugin.dll` and
-`plugin.json`.
+The output lands in `bin/Release/` and contains `MyPlugin.dll`, its
+`.deps.json` and `plugin.json`, but not `LoupixDeck.PluginSdk.dll`.
 
 ### 6. Install into LoupixDeck
 
-Create a folder named after `Metadata.Id` inside the host's `plugins\`
-directory (located **next to the LoupixDeck executable** — see
-[Debugging](Debugging) for details) and copy your DLL **and** `plugin.json`
-into it:
+Create a folder named after `Metadata.Id` in the user plugins folder and copy
+the build output into it. The user plugins folder is
+`~/.config/LoupixDeck/plugins/` on Linux and macOS, and
+`%USERPROFILE%\.config\LoupixDeck\plugins\` on Windows. See
+[Debugging](Debugging#where-the-host-looks-for-plugins) for all locations.
 
 ```
-<LoupixDeck install dir>\plugins\hello\
+~/.config/LoupixDeck/plugins/hello/
 ├── MyPlugin.dll
+├── MyPlugin.deps.json
 └── plugin.json
 ```
 
-Start LoupixDeck. Open the command-selection menu on any button — the
+Restart LoupixDeck if it is running. Open the command-selection menu on any button — the
 **Hello → Say hello** entry should appear. Assign it, press the button, and the
 host log shows the line.
 
