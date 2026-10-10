@@ -5,6 +5,11 @@ project, packs a plugin in the [Plugin Store](Plugin-Store) format and installs
 it into a local LoupixDeck for testing. It is released together with the SDK
 and carries the same version number.
 
+`loupix` is a single native executable (NativeAOT) with no DLLs and no .NET
+runtime dependency, published for `win-x64`, `linux-x64`, `osx-x64` and
+`osx-arm64`. `dotnet tool install` picks the package for the current machine;
+it needs the **.NET 10 SDK** or later.
+
 ```bash
 dotnet tool install -g LoupixDeck.PluginTool
 dotnet tool update -g LoupixDeck.PluginTool   # later, to pick up a new release

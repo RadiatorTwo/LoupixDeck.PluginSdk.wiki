@@ -25,7 +25,7 @@ plugins load unchanged.
 
 | Item | Purpose |
 | --- | --- |
-| [`loupix`](Plugin-Tool) | .NET tool `LoupixDeck.PluginTool`, released with the SDK under the same version. `loupix new <Name>` creates a plugin project against the latest SDK on nuget.org, `loupix pack` writes the store release files locally, `loupix install` installs a plugin into the local plugins folder. |
+| [`loupix`](Plugin-Tool) | .NET tool `LoupixDeck.PluginTool`, released with the SDK under the same version. `loupix new <Name>` creates a plugin project against the latest SDK on nuget.org, `loupix pack` writes the store release files locally, `loupix install` installs a plugin into the local plugins folder. A single NativeAOT executable for win-x64, linux-x64, osx-x64 and osx-arm64; installing needs the .NET 10 SDK. |
 
 **Host behavior**
 
