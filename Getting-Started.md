@@ -3,18 +3,59 @@
 This walkthrough builds a minimal LoupixDeck plugin that contributes a single
 command — clicking the assigned button writes a line to the host log.
 
-> **Shortcut:** the [plugin tool](Plugin-Tool) creates steps 1 to 4 for you,
-> against the latest SDK on nuget.org:
->
-> ```bash
-> dotnet tool install -g LoupixDeck.PluginTool
-> loupix new Hello
-> ```
->
-> `loupix install` then covers steps 5 and 6. The walkthrough below shows what
-> the generated files do.
+There are two ways to start:
 
-## Prerequisites
+- **[With the plugin tool](#with-the-plugin-tool-recommended)**: one command creates a
+  build-ready project against the latest SDK. Recommended.
+- **[Manual setup](#manual-setup)**: steps 1 to 6 create the same project by hand.
+  You only need them without the tool, or to understand what it generates.
+
+## With the plugin tool (recommended)
+
+Prerequisites: the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+and LoupixDeck installed locally.
+
+1. Install the [plugin tool](Plugin-Tool) once:
+
+   ```bash
+   dotnet tool install -g LoupixDeck.PluginTool
+   ```
+
+   If `loupix` is not found afterwards, add `~/.dotnet/tools` to `PATH`
+   (fish: `fish_add_path ~/.dotnet/tools`).
+
+2. Create the plugin:
+
+   ```bash
+   loupix new Hello
+   cd LoupixDeck.Plugin.Hello
+   ```
+
+   This creates the project, the plugin class `HelloPlugin`, `plugin.json` and a
+   release workflow, all named after `Hello` and referencing the latest
+   `LoupixDeck.PluginSdk` on nuget.org.
+
+3. Add your commands in `HelloPlugin.cs`. The `SayHelloCommand` example in
+   [3. Write the plugin](#3-write-the-plugin) shows a complete command.
+
+4. Build, install and try it:
+
+   ```bash
+   dotnet build
+   loupix install
+   ```
+
+   Restart LoupixDeck. The plugin's commands appear in the command-selection
+   menu of any button.
+
+Continue with [Next steps](#next-steps).
+
+## Manual setup
+
+> Only needed when you do **not** use the plugin tool. `loupix new` and
+> `loupix install` do all of the following for you.
+
+### Prerequisites
 
 - [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0)
 - An IDE that supports .NET 9 (Rider, Visual Studio 2022 17.12+, or VS Code with
@@ -24,7 +65,7 @@ command — clicking the assigned button writes a line to the host log.
 - A local copy of the `LoupixDeck.PluginSdk` NuGet package (build the SDK
   repository once — it writes the `.nupkg` to `./nupkg/`)
 
-## 1. Create the project
+### 1. Create the project
 
 ```powershell
 dotnet new classlib -n MyPlugin -f net10.0
@@ -36,7 +77,7 @@ framework restores and loads. The host itself runs on `net10.0`; pick that for
 new plugins and keep existing `net9.0` ones as they are. *(Multi-targeting since
 1.21.0 — 1.20.0 was `net10.0`-only and failed to restore for `net9.0` plugins.)*
 
-## 2. Reference the SDK
+### 2. Reference the SDK
 
 The SDK is consumed as a NuGet package from a local feed. Add a `nuget.config`
 next to the `.csproj`:
@@ -61,7 +102,7 @@ dotnet add package LoupixDeck.PluginSdk --version 1.21.*
 > The host provides the SDK assembly — bundling it causes load conflicts. The
 > default NuGet behavior is correct; do not set `<Private>true</Private>`.
 
-## 3. Write the plugin
+### 3. Write the plugin
 
 Replace the generated `Class1.cs` with `MyPlugin.cs`:
 
@@ -125,7 +166,7 @@ A few rules baked into this sample:
   user button configurations. Treat it as a public API — renaming it later
   breaks every config that referenced it.
 
-## 4. Add the plugin manifest
+### 4. Add the plugin manifest
 
 Next to the `.csproj`, create a `plugin.json`. The host reads this file **before**
 loading the assembly to determine the plugin's identity, SDK compatibility and
@@ -162,7 +203,7 @@ your `.csproj`:
 </ItemGroup>
 ```
 
-## 5. Build
+### 5. Build
 
 ```powershell
 dotnet build -c Release
@@ -171,7 +212,7 @@ dotnet build -c Release
 The output lands in `bin/Release/net10.0/` and contains both `MyPlugin.dll` and
 `plugin.json`.
 
-## 6. Install into LoupixDeck
+### 6. Install into LoupixDeck
 
 Create a folder named after `Metadata.Id` inside the host's `plugins\`
 directory (located **next to the LoupixDeck executable** — see
