@@ -39,7 +39,11 @@ cannot be reached, the tool uses the SDK version it was released with.
 `--sdk-version x.y.z` pins a version instead.
 
 Generated files: `.csproj` and `.slnx`, the plugin class, `plugin.json`,
-`.gitignore`, `README.md`, `CLAUDE.md` and `.github/workflows/release.yml`.
+`.gitignore`, `README.md`, `CLAUDE.md`, `.github/workflows/release.yml` and a
+`Directory.Build.props`. The last one keeps build settings of parent folders
+(`Directory.Build.props`/`.targets`, central package management in
+`Directory.Packages.props`) out of the plugin, so it builds the same wherever it
+is created.
 The workflow calls the [release workflow](Plugin-Store#release-workflow), so
 the plugin can be released to the store as it is.
 
