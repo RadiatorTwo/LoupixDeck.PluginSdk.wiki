@@ -92,6 +92,10 @@ A single grid slot. Each entry either:
 - opens `OpensFolder` as a nested folder (the host pushes it onto the stack
   and renders a back button automatically).
 
+Both apply to folders only. An [exclusive-mode](Advanced-Exclusive-Mode)
+provider returns the same type from `BuildTouchEntries()`, but there the host
+uses only the display fields; taps arrive through `OnTouchPressed(slotIndex)`.
+
 `Image` is optional PNG-encoded bytes; when `null` the slot is text-only.
 
 ### Drawing a slot yourself

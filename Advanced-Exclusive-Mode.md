@@ -61,8 +61,8 @@ public interface IExclusiveModeProvider
 | `Title` | Shown by the host (status overlay). |
 | `OnEnter()` | Called once when the host accepts the request. Subscribe to data sources here. |
 | `OnExit()` | Called once when released (manually or at shutdown). **Unsubscribe everything from `OnEnter`.** |
-| `BuildTouchEntries()` | Current touch-slot content (same [`FolderEntry`](Advanced-Folders#folderentry) type as folders). Slots you don't return are cleared to black; slots outside your `Scope` are ignored and keep their normal page content. Keep it cheap and side-effect-free — the host calls it on every redraw. |
-| `OnSimpleButtonPressed` / `OnTouchPressed` / `OnRotaryPressed` / `OnRotated` | Raw hardware input while you own the control. Only raised for categories in your `Scope`. Indices are zero-based; `delta` is positive for clockwise/right, negative for counter-clockwise/left. |
+| `BuildTouchEntries()` | Current touch-slot content (same [`FolderEntry`](Advanced-Folders#folderentry) type as folders). Slots you don't return are cleared to black; slots outside your `Scope` are ignored and keep their normal page content. Only the display fields are used: `OnPress` and `OpensFolder` are ignored, and a tap arrives through `OnTouchPressed` instead. Keep it cheap and side-effect-free — the host calls it on every redraw. |
+| `OnSimpleButtonPressed` / `OnTouchPressed` / `OnRotaryPressed` / `OnRotated` | Raw hardware input while you own the control. Only raised for categories in your `Scope`. `OnTouchPressed` is the only way a slot tap reaches you; dispatch on `slotIndex` (e.g. for an exit button), because the entry's `OnPress` never runs here. Indices are zero-based; `delta` is positive for clockwise/right, negative for counter-clockwise/left. |
 | `EntriesChanged` | Raise to tell the host the displayed data changed and the slots must be redrawn. Signature is `EventHandler` — invoke it as `EntriesChanged?.Invoke(this, EventArgs.Empty)`. |
 | `Scope` | Which control categories you override. See below. Defaults to `All`. *(1.19.0)* |
 | `RenderMode` | How the host pushes your frames to the device. See below. Defaults to `FullScreen`. |
