@@ -64,6 +64,7 @@ interfaces, and a few value types. Everything lives in the
 | `RotaryOverride` | [Folder Navigation](Advanced-Folders#rotaryoverride) | Per-encoder behavior while a folder is open, plus the label and value its side-strip segment shows (1.31.0). |
 | `IFolderSideStripProvider` | [Folder Navigation](Advanced-Folders#ifoldersidestripprovider) | Lets an open folder drive the side strips with a regular strip session (1.31.0). |
 | `IWheelRenderer` / `WheelRenderContext` | [Wheel](Advanced-Wheel#iwheelrenderer) | Lets a command bound to the Loupedeck CT's wheel draw the wheel screen (1.32.0). |
+| `IWheelInputHandler` / `WheelTouch` / `WheelSwipeDirection` | [Wheel](Advanced-Wheel#wheel-input) | Delivers touches with coordinates and swipes on the Loupedeck CT's wheel screen to the bound command (1.32.0). |
 | `IExclusiveModeProvider` | [Exclusive Mode](Advanced-Exclusive-Mode#iexclusivemodeprovider) | Device takeover (HUD, screensaver, video). |
 | `ExclusiveControlScope` | [Exclusive Mode](Advanced-Exclusive-Mode#selective-control-override-scope) | Flags enum selecting which control categories a provider overrides; the rest keep their normal assignments. `Wheel` claims the Loupedeck CT wheel on its own (1.32.0). |
 | `ExclusiveRenderMode` | [Exclusive Mode](Advanced-Exclusive-Mode#exclusiverendermode) | How the host pushes a provider's frames (full screen / grid / dirty tiles / single tile / none). |

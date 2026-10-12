@@ -31,10 +31,11 @@ plugins load unchanged.
 
 ## 1.32.0
 
-Plugins can draw on the Loupedeck CT's round wheel screen. Until now a plugin
-reached it only indirectly, through the value arc the host draws for an
-`IAdjustmentCommand`. Nothing changes for a plugin that implements neither
-addition, and nothing changes on devices without a wheel.
+Plugins can draw on the Loupedeck CT's round wheel screen and receive its
+touches. Until now a plugin reached it only indirectly, through the value arc the
+host draws for an `IAdjustmentCommand` and the press the host makes of a tap.
+Nothing changes for a plugin that implements none of the additions, and nothing
+changes on devices without a wheel.
 
 **New contract**
 
@@ -42,6 +43,9 @@ addition, and nothing changes on devices without a wheel.
 | --- | --- |
 | [`IWheelRenderer`](Advanced-Wheel#iwheelrenderer) | Implemented by a command bound to the wheel. `RenderWheel(canvas, context)` draws the screen; `false` or an exception falls back to the user's wheel canvas or the automatic layout. `Interval` sets the repaint rate (zero = on demand). |
 | [`WheelRenderContext`](Advanced-Wheel#iwheelrenderer) | The command's context, the screen `Size`, the wheel mode's `Label` and its current `AdjustmentValue`. |
+| [`IWheelInputHandler`](Advanced-Wheel#wheel-input) | Implemented by a command bound to the wheel. `OnWheelTouch` gets every touch frame first; `true` claims the touch so the host runs no tap, swipe or mode menu. `OnWheelSwiped` gets unclaimed swipes; `true` skips the workspace switch or menu. |
+| [`WheelTouch`](Advanced-Wheel#wheel-input) | `Phase` (`WheelTouchPhase`: `Start`, `Move`, `End`), `X` / `Y` in canvas space and the finger `Id`. |
+| [`WheelSwipeDirection`](Advanced-Wheel#wheel-input) | `Left`, `Right`, `Up`, `Down`. |
 
 **[`IExclusiveModeProvider`](Advanced-Exclusive-Mode#iexclusivemodeprovider) additions**
 
@@ -49,6 +53,7 @@ addition, and nothing changes on devices without a wheel.
 | --- | --- |
 | [`RenderWheel(canvas)`](Advanced-Wheel#in-exclusive-mode) | Default-implemented (`false`). A takeover draws the wheel screen; repainted on enter, exit and `EntriesChanged`. |
 | [`WheelFollowsRotaryScope`](Advanced-Exclusive-Mode#the-ct-wheel) | Default-implemented (`true`). Return `false` so `RotaryTurn` / `RotaryPress` cover the side dials only. |
+| [`OnWheelTouch` / `OnWheelSwiped`](Advanced-Wheel#in-exclusive-mode) | Default-implemented (`false`). Wheel touches and swipes while the provider owns the wheel's press; a claimed touch raises no `OnRotaryPressed`. |
 
 **[`ExclusiveControlScope`](Advanced-Exclusive-Mode#the-ct-wheel) additions**
 

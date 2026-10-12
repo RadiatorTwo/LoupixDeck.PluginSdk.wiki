@@ -9,7 +9,9 @@ layout is the mode's label plus, when the wheel is bound to an
 
 With `IWheelRenderer` a plugin draws the screen itself, for a custom gauge, a
 compass or a mini dashboard. All drawing goes through
-[`IRenderCanvas`](API-Rendering). A renderer never returns bytes.
+[`IRenderCanvas`](API-Rendering). A renderer never returns bytes. With
+[`IWheelInputHandler`](#wheel-input) the same command receives the touches and
+swipes on the screen, with their coordinates.
 
 *Since SDK 1.32.0.*
 
@@ -123,6 +125,93 @@ public sealed class VolumeWheel : IAdjustmentCommand, IWheelRenderer
 }
 ```
 
+## Wheel input
+
+By default the host turns every touch on the wheel screen into one of three
+gestures: a short, still tap presses the wheel, a horizontal swipe switches the
+workspace, and a vertical swipe opens the mode menu. A plugin only sees the
+resulting press. `IWheelInputHandler` gets the raw touches first.
+
+```csharp
+public interface IWheelInputHandler
+{
+    bool OnWheelTouch(WheelTouch touch, CommandContext context);
+    bool OnWheelSwiped(WheelSwipeDirection direction, CommandContext context);
+}
+
+public readonly record struct WheelTouch(WheelTouchPhase Phase, int X, int Y, int Id);
+public enum WheelTouchPhase { Start, Move, End }
+public enum WheelSwipeDirection { Left, Right, Up, Down }
+```
+
+Implement it on a command bound to the wheel, like `IWheelRenderer`. The host
+uses the first of the left turn, right turn and press slots that implements it.
+`context` is the same as for `WheelRenderContext.Command`.
+
+| Member | Notes |
+|---|---|
+| `OnWheelTouch` | Called for every frame of a touch: `Start` when the finger goes down, `Move` while it moves, `End` at lift-off. Return `true` for **any** phase to claim the touch: the host then runs no tap, swipe or mode menu for it. |
+| `OnWheelSwiped` | Called when the host recognises a swipe in a touch nobody claimed. Return `true` to skip the built-in action: left and right switch the workspace, up and down open the mode menu. |
+| `X` / `Y` | Canvas space, `0` to `Size - 1`, the same coordinates `RenderWheel` draws in. Only the inscribed circle is touchable. |
+| `Id` | The firmware's finger id. All frames of one touch carry the same id. |
+
+A touch that is never claimed and is not a swipe still presses the wheel, so the
+bound press command runs as before. Returning `false` everywhere keeps the normal
+wheel behaviour.
+
+The host withholds wheel input while the device is off, while the screensaver or a
+full-display renderer owns the device (the touch only wakes or stops it), while the
+mode menu is open, and while a folder is open. While an
+[exclusive-mode](#in-exclusive-mode) provider owns the wheel, the provider receives
+the input instead of the bound command.
+
+Both methods run on the device input thread. Keep them fast, and call
+[`RequestButtonRefresh`](API-Host-Services#ipluginhost) with the command's name to
+repaint the wheel after a touch changed what it shows.
+
+```csharp
+public sealed class WheelPad : IPluginCommand, IWheelInputHandler, IWheelRenderer
+{
+    private readonly IPluginHost _host;
+    private (int X, int Y)? _point;
+
+    public WheelPad(IPluginHost host) => _host = host;
+
+    public CommandDescriptor Descriptor { get; } = new()
+    {
+        CommandName = "MyPlugin.WheelPad",
+        DisplayName = "Wheel pad",
+        Group = "My Plugin"
+    };
+
+    public ButtonTargets SupportedTargets => ButtonTargets.RotaryEncoder;
+    public Task Execute(CommandContext ctx) => Task.CompletedTask;
+
+    // Claim every touch: the wheel becomes a touch pad; its press and swipes are off.
+    public bool OnWheelTouch(WheelTouch touch, CommandContext context)
+    {
+        _point = touch.Phase == WheelTouchPhase.End ? null : (touch.X, touch.Y);
+        _host.RequestButtonRefresh(Descriptor.CommandName);
+        return true;
+    }
+
+    public bool OnWheelSwiped(WheelSwipeDirection direction, CommandContext context) => false;
+
+    public TimeSpan Interval => TimeSpan.Zero;
+
+    public bool RenderWheel(IRenderCanvas canvas, WheelRenderContext context)
+    {
+        if (_point is { } p)
+            canvas.FillCircle(p.X, p.Y, context.Size / 16, new PluginColor(0, 200, 255));
+        return true;
+    }
+}
+```
+
+To keep the wheel's press and gestures and react only to part of the screen,
+claim a touch on `Start` when it lands in your area, and return `false` for the
+others.
+
 ## In exclusive mode
 
 An [exclusive-mode](Advanced-Exclusive-Mode) provider draws the wheel through a
@@ -140,11 +229,25 @@ member is independent of `Scope`: claim
 [`ExclusiveControlScope.Wheel`](Advanced-Exclusive-Mode#the-ct-wheel) as well if
 the wheel's input should reach the provider too.
 
+While the provider owns the wheel's press, wheel touches and swipes go to two
+more default-implemented members instead of the bound command:
+
+```csharp
+bool OnWheelTouch(WheelTouch touch) => false;                    // 1.32.0
+bool OnWheelSwiped(WheelSwipeDirection direction) => false;      // 1.32.0
+```
+
+They follow the [rules above](#wheel-input). A claimed touch raises no
+`OnRotaryPressed(6)`; an unclaimed tap still does. The host's own swipe actions
+are always blocked while the provider owns the wheel, so `OnWheelSwiped` only
+reports the swipe. Before 1.32.0 a swipe was lost there.
+
 ## Compatibility
 
-`IWheelRenderer` and `IExclusiveModeProvider.RenderWheel` are new and optional.
-Plugins built against an older SDK load and behave unchanged. A host older than
-1.32.0 never calls either, and the wheel keeps its normal look there. A plugin
+`IWheelRenderer`, `IWheelInputHandler` and the new `IExclusiveModeProvider`
+members are new and optional. Plugins built against an older SDK load and behave
+unchanged. A host older than 1.32.0 calls none of them: the wheel keeps its normal
+look and its built-in tap, swipe and menu there. A plugin
 that must look right on both keeps reporting `GetValue`, which gives the
 automatic arc on an old host. If it depends on the custom drawing, it checks
 [`SdkInfo.Version`](API-Reference#sdkinfo) at runtime.

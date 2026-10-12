@@ -53,6 +53,8 @@ public interface IExclusiveModeProvider
     int SingleTileSlot => 0;
     bool RenderWheel(IRenderCanvas canvas) => false;            // 1.32.0
     bool WheelFollowsRotaryScope => true;                       // 1.32.0
+    bool OnWheelTouch(WheelTouch touch) => false;               // 1.32.0
+    bool OnWheelSwiped(WheelSwipeDirection direction) => false; // 1.32.0
 }
 ```
 
@@ -69,6 +71,7 @@ public interface IExclusiveModeProvider
 | `SingleTileSlot` | Target slot for `SingleTile` mode only; ignored otherwise. Defaults to 0. |
 | `RenderWheel` | Draws the Loupedeck CT's wheel screen while you are active; `false` (the default) leaves it to the page. See [Wheel](Advanced-Wheel#in-exclusive-mode). *(1.32.0)* |
 | `WheelFollowsRotaryScope` | Whether `RotaryTurn` / `RotaryPress` include the CT wheel. `true` (the default) keeps the old behaviour; `false` makes them cover the side dials only. See [The CT wheel](#the-ct-wheel). *(1.32.0)* |
+| `OnWheelTouch` / `OnWheelSwiped` | Raw touches and swipes on the Loupedeck CT's wheel screen while you own the wheel's press. `true` claims the touch, so no `OnRotaryPressed(6)` follows. `false` (the default) keeps the tap-as-press. See [Wheel](Advanced-Wheel#in-exclusive-mode). *(1.32.0)* |
 
 The touch grid is the device's standard 5×3 layout (15 slots, see
 [`FolderLayout`](Advanced-Folders#folderlayout)). Unlike folders, exclusive mode
@@ -135,7 +138,8 @@ dials. Two additions let you claim one without the other:
 
 - **`ExclusiveControlScope.Wheel`** claims the wheel: its turns reach `OnRotated(6, delta)`,
   its press reaches `OnRotaryPressed(6)`, and its swipes (workspace switch, mode
-  menu) are blocked. It works regardless of the rotary flags.
+  menu) are blocked. Its touches and swipes reach
+  [`OnWheelTouch` / `OnWheelSwiped`](Advanced-Wheel#in-exclusive-mode). It works regardless of the rotary flags.
 - **`WheelFollowsRotaryScope`** decides whether `RotaryTurn` / `RotaryPress` still
   include the wheel. The default `true` keeps the old behaviour; return `false`
   to make the rotary flags cover the side dials only.

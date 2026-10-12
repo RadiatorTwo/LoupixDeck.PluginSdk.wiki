@@ -24,7 +24,7 @@ directory, and is loaded dynamically at startup.
   - [Dynamic Menus](Advanced-Menus) — `IMenuContributor`, `MenuNode`
   - [Folder Navigation](Advanced-Folders) — `IFolderProvider`, `FolderEntry`, rotary overrides
   - [Side Strips](Advanced-Side-Strips) — `ISideStripProvider`, segment rendering, animated strips, Razer side displays
-  - [Wheel](Advanced-Wheel) — `IWheelRenderer`, plugin-drawn Loupedeck CT wheel screen
+  - [Wheel](Advanced-Wheel) — `IWheelRenderer`, `IWheelInputHandler`, plugin-drawn and touchable Loupedeck CT wheel screen
   - [Exclusive Mode](Advanced-Exclusive-Mode) — `IExclusiveModeProvider`, `ExclusiveRenderMode`, HUD/screensaver takeovers
   - [Full-Display Renderer](Advanced-Full-Display-Renderer) — `IFullDisplayRenderer`, raw BGRA frames for video and visualizers
   - [Screensaver](Advanced-Screensaver) — `IScreensaverProvider`, plugin-provided idle screensavers
