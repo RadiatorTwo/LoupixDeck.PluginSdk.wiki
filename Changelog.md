@@ -61,8 +61,9 @@ changes on devices without a wheel.
 | --- | --- |
 | [`Wheel`](Advanced-Exclusive-Mode#the-ct-wheel) | `1 << 5`. Claims the CT wheel's turn, press and swipes independent of the rotary flags. `All` keeps its value and takes the wheel through `RotaryTurn` / `RotaryPress` as before. |
 
-A host older than 1.32.0 calls neither and ignores the `Wheel` flag; the wheel
-keeps its normal look there and follows `RotaryTurn` / `RotaryPress`.
+A host older than 1.32.0 calls none of the new members and ignores the `Wheel`
+flag; the wheel keeps its normal look, tap, swipes and mode menu there and follows
+`RotaryTurn` / `RotaryPress`.
 
 ## 1.31.1
 
