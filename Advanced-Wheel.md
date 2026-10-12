@@ -136,7 +136,8 @@ Override it to draw. The canvas is square and cleared to black, the same as for
 `IWheelRenderer`. The host repaints the wheel when the provider enters and
 leaves. While the provider draws the wheel, it also repaints on every
 `EntriesChanged`. Returning `false` leaves the wheel to its page content. The
-member is independent of `Scope`: claim `RotaryTurn` / `RotaryPress` as well if
+member is independent of `Scope`: claim
+[`ExclusiveControlScope.Wheel`](Advanced-Exclusive-Mode#the-ct-wheel) as well if
 the wheel's input should reach the provider too.
 
 ## Compatibility

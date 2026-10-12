@@ -52,6 +52,7 @@ public interface IExclusiveModeProvider
     ExclusiveRenderMode RenderMode => ExclusiveRenderMode.FullScreen;
     int SingleTileSlot => 0;
     bool RenderWheel(IRenderCanvas canvas) => false;            // 1.32.0
+    bool WheelFollowsRotaryScope => true;                       // 1.32.0
 }
 ```
 
@@ -67,6 +68,7 @@ public interface IExclusiveModeProvider
 | `RenderMode` | How the host pushes your frames to the device. See below. Defaults to `FullScreen`. |
 | `SingleTileSlot` | Target slot for `SingleTile` mode only; ignored otherwise. Defaults to 0. |
 | `RenderWheel` | Draws the Loupedeck CT's wheel screen while you are active; `false` (the default) leaves it to the page. See [Wheel](Advanced-Wheel#in-exclusive-mode). *(1.32.0)* |
+| `WheelFollowsRotaryScope` | Whether `RotaryTurn` / `RotaryPress` include the CT wheel. `true` (the default) keeps the old behaviour; `false` makes them cover the side dials only. See [The CT wheel](#the-ct-wheel). *(1.32.0)* |
 
 The touch grid is the device's standard 5×3 layout (15 slots, see
 [`FolderLayout`](Advanced-Folders#folderlayout)). Unlike folders, exclusive mode
@@ -91,6 +93,7 @@ public enum ExclusiveControlScope
     RotaryTurn    = 1 << 2,
     RotaryPress   = 1 << 3,
     SimpleButtons = 1 << 4,  // hardware (LED) buttons
+    Wheel         = 1 << 5,  // Loupedeck CT wheel: turn, press, swipes, mode menu (1.32.0)
     All = TouchButtons | SideDisplays | RotaryTurn | RotaryPress | SimpleButtons
 }
 ```
@@ -109,6 +112,7 @@ What "not claimed" means concretely:
 | `SideDisplays` | Strip labels, free-draw canvases and [plugin-override strips](Advanced-Side-Strips) keep rendering and animating; strip taps and swipe-paging keep working. |
 | `RotaryTurn` / `RotaryPress` | The dial's configured commands run as usual. |
 | `SimpleButtons` | The hardware buttons run their assigned commands, including their LED state machine. |
+| `Wheel` | See [The CT wheel](#the-ct-wheel): without the flag the wheel still follows `RotaryTurn` / `RotaryPress`, unless you opt out. |
 
 A grid-only HUD that leaves the dials and the strips to the user:
 
@@ -120,6 +124,57 @@ public ExclusiveControlScope Scope => ExclusiveControlScope.TouchButtons;
 `TouchButtons`, the two side-strip slots need `SideDisplays`. Entries for slots
 you don't own are ignored, and those slots keep their normal content instead of
 being cleared to black.
+
+### The CT wheel
+
+*Since SDK 1.32.0.*
+
+The Loupedeck CT's centre wheel is rotary index 6. Before 1.32.0 it had no flag of
+its own: `RotaryTurn` and `RotaryPress` covered it together with the six side
+dials. Two additions let you claim one without the other:
+
+- **`ExclusiveControlScope.Wheel`** claims the wheel: its turns reach `OnRotated(6, delta)`,
+  its press reaches `OnRotaryPressed(6)`, and its swipes (workspace switch, mode
+  menu) are blocked. It works regardless of the rotary flags.
+- **`WheelFollowsRotaryScope`** decides whether `RotaryTurn` / `RotaryPress` still
+  include the wheel. The default `true` keeps the old behaviour; return `false`
+  to make the rotary flags cover the side dials only.
+
+| `Scope` | `WheelFollowsRotaryScope` | Side dials | Wheel |
+| --- | --- | --- | --- |
+| `All` (default) | `true` (default) | Yours | Yours |
+| `RotaryTurn \| RotaryPress` | `true` | Yours | Yours |
+| `RotaryTurn \| RotaryPress` | `false` | Yours | The page's |
+| `Wheel` | either | The page's | Yours |
+| `RotaryTurn \| RotaryPress \| Wheel` | either | Yours | Yours |
+
+The wheel takes turn and press together: a scope with `Wheel` owns both, and
+without it each rotary flag decides for its own category. `All` keeps its value
+and has no `Wheel` bit; it takes the wheel through the rotary flags, so a
+provider that declares nothing behaves as before.
+
+A wheel-only takeover:
+
+```csharp
+public ExclusiveControlScope Scope => ExclusiveControlScope.Wheel;
+```
+
+Side dials only, leaving the wheel to the user's page:
+
+```csharp
+public ExclusiveControlScope Scope =>
+    ExclusiveControlScope.RotaryTurn | ExclusiveControlScope.RotaryPress;
+public bool WheelFollowsRotaryScope => false;
+```
+
+The flag covers the wheel's input. Its screen is drawn through
+[`RenderWheel`](Advanced-Wheel#in-exclusive-mode), which is independent of
+`Scope`; returning `false` there leaves the page's wheel content on screen, even
+while you own the input. Both have no effect on devices without a wheel.
+
+A host older than 1.32.0 ignores both: the `Wheel` bit claims nothing, and
+`RotaryTurn` / `RotaryPress` always include the wheel. Check
+[`SdkInfo.Version`](API-Reference#sdkinfo) if your provider depends on them.
 
 ### Changing the scope at runtime
 

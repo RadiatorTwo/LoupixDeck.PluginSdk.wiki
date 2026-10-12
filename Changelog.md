@@ -48,8 +48,16 @@ addition, and nothing changes on devices without a wheel.
 | Member | Purpose |
 | --- | --- |
 | [`RenderWheel(canvas)`](Advanced-Wheel#in-exclusive-mode) | Default-implemented (`false`). A takeover draws the wheel screen; repainted on enter, exit and `EntriesChanged`. |
+| [`WheelFollowsRotaryScope`](Advanced-Exclusive-Mode#the-ct-wheel) | Default-implemented (`true`). Return `false` so `RotaryTurn` / `RotaryPress` cover the side dials only. |
 
-A host older than 1.32.0 calls neither; the wheel keeps its normal look there.
+**[`ExclusiveControlScope`](Advanced-Exclusive-Mode#the-ct-wheel) additions**
+
+| Member | Purpose |
+| --- | --- |
+| [`Wheel`](Advanced-Exclusive-Mode#the-ct-wheel) | `1 << 5`. Claims the CT wheel's turn, press and swipes independent of the rotary flags. `All` keeps its value and takes the wheel through `RotaryTurn` / `RotaryPress` as before. |
+
+A host older than 1.32.0 calls neither and ignores the `Wheel` flag; the wheel
+keeps its normal look there and follows `RotaryTurn` / `RotaryPress`.
 
 ## 1.31.1
 

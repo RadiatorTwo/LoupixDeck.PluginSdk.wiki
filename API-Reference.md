@@ -65,7 +65,7 @@ interfaces, and a few value types. Everything lives in the
 | `IFolderSideStripProvider` | [Folder Navigation](Advanced-Folders#ifoldersidestripprovider) | Lets an open folder drive the side strips with a regular strip session (1.31.0). |
 | `IWheelRenderer` / `WheelRenderContext` | [Wheel](Advanced-Wheel#iwheelrenderer) | Lets a command bound to the Loupedeck CT's wheel draw the wheel screen (1.32.0). |
 | `IExclusiveModeProvider` | [Exclusive Mode](Advanced-Exclusive-Mode#iexclusivemodeprovider) | Device takeover (HUD, screensaver, video). |
-| `ExclusiveControlScope` | [Exclusive Mode](Advanced-Exclusive-Mode#selective-control-override-scope) | Flags enum selecting which control categories a provider overrides; the rest keep their normal assignments. |
+| `ExclusiveControlScope` | [Exclusive Mode](Advanced-Exclusive-Mode#selective-control-override-scope) | Flags enum selecting which control categories a provider overrides; the rest keep their normal assignments. `Wheel` claims the Loupedeck CT wheel on its own (1.32.0). |
 | `ExclusiveRenderMode` | [Exclusive Mode](Advanced-Exclusive-Mode#exclusiverendermode) | How the host pushes a provider's frames (full screen / grid / dirty tiles / single tile / none). |
 | `IFullDisplayRenderer` | [Full-Display Renderer](Advanced-Full-Display-Renderer#ifulldisplayrenderer) | Streams raw BGRA frames to the whole display (video, visualizers). |
 | `IFullDisplayRenderSession` | [Full-Display Renderer](Advanced-Full-Display-Renderer#requesting-the-display) | Ownership handle for an active full-display takeover. |
