@@ -7,7 +7,7 @@ value types the host and the plugin share. A plugin is a single .NET class
 library that references this SDK, ships as a folder under the host's plugin
 directory, and is loaded dynamically at startup.
 
-- **Current SDK version:** 1.31.0
+- **Current SDK version:** 1.32.0
 - **Target frameworks:** `net9.0` or `net10.0` (the package multi-targets both; the host runs on `net10.0`)
 - **Package:** `LoupixDeck.PluginSdk` (NuGet)
 - **License:** MIT
@@ -24,6 +24,7 @@ directory, and is loaded dynamically at startup.
   - [Dynamic Menus](Advanced-Menus) — `IMenuContributor`, `MenuNode`
   - [Folder Navigation](Advanced-Folders) — `IFolderProvider`, `FolderEntry`, rotary overrides
   - [Side Strips](Advanced-Side-Strips) — `ISideStripProvider`, segment rendering, animated strips, Razer side displays
+  - [Wheel](Advanced-Wheel) — `IWheelRenderer`, plugin-drawn Loupedeck CT wheel screen
   - [Exclusive Mode](Advanced-Exclusive-Mode) — `IExclusiveModeProvider`, `ExclusiveRenderMode`, HUD/screensaver takeovers
   - [Full-Display Renderer](Advanced-Full-Display-Renderer) — `IFullDisplayRenderer`, raw BGRA frames for video and visualizers
   - [Screensaver](Advanced-Screensaver) — `IScreensaverProvider`, plugin-provided idle screensavers

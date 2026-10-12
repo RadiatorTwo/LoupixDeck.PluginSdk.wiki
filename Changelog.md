@@ -29,6 +29,28 @@ plugins load unchanged.
 | [`CommandDescriptor.Icon`](API-Commands#commanddescriptor) | Resolved against the full Material Design Icons catalog. Previously only the host's curated subset produced a symbol layer when the command was put on a button; any other glyph gave none. Curated glyphs resolve exactly as before. |
 | [Empty parameters](Advanced-Menus#menunode) | An empty value in the middle of a parameter list keeps its position instead of being dropped and shifting the values after it; trailing empty values are still dropped. An unset `string` parameter is now empty instead of the literal text `string`. |
 
+## 1.32.0
+
+Plugins can draw on the Loupedeck CT's round wheel screen. Until now a plugin
+reached it only indirectly, through the value arc the host draws for an
+`IAdjustmentCommand`. Nothing changes for a plugin that implements neither
+addition, and nothing changes on devices without a wheel.
+
+**New contract**
+
+| Type | Purpose |
+| --- | --- |
+| [`IWheelRenderer`](Advanced-Wheel#iwheelrenderer) | Implemented by a command bound to the wheel. `RenderWheel(canvas, context)` draws the screen; `false` or an exception falls back to the user's wheel canvas or the automatic layout. `Interval` sets the repaint rate (zero = on demand). |
+| [`WheelRenderContext`](Advanced-Wheel#iwheelrenderer) | The command's context, the screen `Size`, the wheel mode's `Label` and its current `AdjustmentValue`. |
+
+**[`IExclusiveModeProvider`](Advanced-Exclusive-Mode#iexclusivemodeprovider) additions**
+
+| Member | Purpose |
+| --- | --- |
+| [`RenderWheel(canvas)`](Advanced-Wheel#in-exclusive-mode) | Default-implemented (`false`). A takeover draws the wheel screen; repainted on enter, exit and `EntriesChanged`. |
+
+A host older than 1.32.0 calls neither; the wheel keeps its normal look there.
+
 ## 1.31.1
 
 Adds the [plugin tool](Plugin-Tool). The SDK contract is unchanged: plugins

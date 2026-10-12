@@ -51,6 +51,7 @@ public interface IExclusiveModeProvider
     ExclusiveControlScope Scope => ExclusiveControlScope.All;   // 1.19.0
     ExclusiveRenderMode RenderMode => ExclusiveRenderMode.FullScreen;
     int SingleTileSlot => 0;
+    bool RenderWheel(IRenderCanvas canvas) => false;            // 1.32.0
 }
 ```
 
@@ -65,6 +66,7 @@ public interface IExclusiveModeProvider
 | `Scope` | Which control categories you override. See below. Defaults to `All`. *(1.19.0)* |
 | `RenderMode` | How the host pushes your frames to the device. See below. Defaults to `FullScreen`. |
 | `SingleTileSlot` | Target slot for `SingleTile` mode only; ignored otherwise. Defaults to 0. |
+| `RenderWheel` | Draws the Loupedeck CT's wheel screen while you are active; `false` (the default) leaves it to the page. See [Wheel](Advanced-Wheel#in-exclusive-mode). *(1.32.0)* |
 
 The touch grid is the device's standard 5×3 layout (15 slots, see
 [`FolderLayout`](Advanced-Folders#folderlayout)). Unlike folders, exclusive mode

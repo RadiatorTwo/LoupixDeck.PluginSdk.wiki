@@ -1,0 +1,155 @@
+# Wheel
+
+The **Loupedeck CT** has a large centre wheel with its own round touchscreen. The
+host treats the wheel as a seventh dial whose binding lives on the current touch
+page. A page can hold several wheel modes. By default the host draws the screen
+itself: either the user's wheel canvas, or the automatic layout. The automatic
+layout is the mode's label plus, when the wheel is bound to an
+[`IAdjustmentCommand`](API-Commands#iadjustmentcommand), a 270° value arc.
+
+With `IWheelRenderer` a plugin draws the screen itself, for a custom gauge, a
+compass or a mini dashboard. All drawing goes through
+[`IRenderCanvas`](API-Rendering). A renderer never returns bytes.
+
+*Since SDK 1.32.0.*
+
+> **CT only.** On a device without a wheel screen the renderer is never called.
+> Guard nothing: the command still runs its turns and presses wherever it is bound.
+
+## IWheelRenderer
+
+```csharp
+public interface IWheelRenderer
+{
+    TimeSpan Interval { get; }
+    bool RenderWheel(IRenderCanvas canvas, WheelRenderContext context);
+}
+
+public sealed record WheelRenderContext(
+    CommandContext   Command,   // parameters, Target = RotaryEncoder, SourceIndex = wheel index, Device, Host
+    int              Size,      // side of the square screen in device pixels
+    string?          Label,     // the wheel mode's label, null when it has none
+    AdjustmentValue? Value);    // the wheel's adjustment value, null when none is reported
+```
+
+Implement it on a command the user binds to the wheel. Any of the wheel's three
+slots works: left turn, right turn or press. It is usually the same class that
+implements `IAdjustmentCommand`, just as `IDisplayImageCommand` lets a command draw
+its own touch button.
+
+| Member | Notes |
+|---|---|
+| `Interval` | How often the host repaints the wheel while the command is bound to the active wheel mode. `TimeSpan.Zero` repaints on demand only: page or mode change, every turn of the wheel, and [`RequestButtonRefresh`](API-Host-Services#ipluginhost) with the command's name. Capped at 30 repaints per second. Read once, when the plugin loads. |
+| `RenderWheel` | Draws the screen. Return `true` to show the canvas, `false` to fall back to the normal look. |
+| `context.Size` | Equals `canvas.Width` and `canvas.Height`. Only the inscribed circle is visible on the glass. **Derive every coordinate from it, never hard-code 240.** |
+| `context.Value` | What `GetValue` reports for the wheel, resolved before the call, so the renderer does not need to call into its own adjustment code. |
+
+## Which drawing wins
+
+On every wheel repaint the host takes the first of these that produces a frame:
+
+1. An active [exclusive-mode](Advanced-Exclusive-Mode) provider's `RenderWheel`.
+2. The `IWheelRenderer` bound to the wheel. The left turn, right turn and press
+   slots are checked in that order, the same order the adjustment value comes from.
+3. The user's wheel canvas.
+4. The automatic layout.
+
+A renderer that returns `false` or throws falls through to the next step. The
+exception is written to the plugin's log with the command name. A renderer that declines keeps its
+`Interval`, so it can take over again on the next tick.
+
+The wheel's mode menu (a vertical swipe on the screen) always draws over a
+renderer. Repaints pause while it is open and resume when it closes.
+
+## Rendering rules
+
+- **The canvas is cleared to black** before the call. Paint only what you need.
+- **The call is synchronous** and holds the host's render lock, exactly like
+  `IDisplayImageCommand.RenderImage`. Never block in it. Fetch data elsewhere and
+  draw the latest snapshot.
+- **The canvas is valid only during the call.** Do not keep it.
+- Ticks stop when the wheel shows another mode or page, when the binding changes,
+  while the screensaver or a full-display renderer owns the device, and while the
+  device is off.
+
+## Example: a live gauge
+
+```csharp
+public sealed class VolumeWheel : IAdjustmentCommand, IWheelRenderer
+{
+    private double _volume = 0.5;
+
+    public CommandDescriptor Descriptor { get; } = new()
+    {
+        CommandName = "MyPlugin.VolumeWheel",
+        DisplayName = "Volume (gauge)",
+        Group = "My Plugin"
+    };
+
+    public ButtonTargets SupportedTargets => ButtonTargets.RotaryEncoder;
+    public Task Execute(CommandContext ctx) => Task.CompletedTask;
+
+    public Task ApplyAdjustment(CommandContext ctx, int ticks)
+    {
+        _volume = Math.Clamp(_volume + ticks * 0.02, 0, 1);
+        return Task.CompletedTask;
+    }
+
+    public Task ApplyReset(CommandContext ctx) => Task.CompletedTask;
+
+    public AdjustmentValue? GetValue(CommandContext ctx) =>
+        new AdjustmentValue(_volume, $"{_volume * 100:0}%");
+
+    // Turns already repaint; the interval only keeps the peak meter moving.
+    public TimeSpan Interval => TimeSpan.FromMilliseconds(100);
+
+    public bool RenderWheel(IRenderCanvas canvas, WheelRenderContext context)
+    {
+        int s = context.Size;
+        int c = s / 2;
+        int stroke = s / 14;
+        int r = c - stroke;
+        double v = context.Value?.Normalized ?? _volume;
+
+        canvas.DrawArc(c - r, c - r, 2 * r, 2 * r, 135, 270, stroke, new PluginColor(50, 50, 60));
+        canvas.DrawArc(c - r, c - r, 2 * r, 2 * r, 135, (float)(270 * v), stroke, new PluginColor(0, 200, 255));
+
+        canvas.DrawText(context.Value?.Text ?? "-", 0, c - s / 6, s, s / 3,
+            PluginColor.White, s * 0.17f, TextHAlign.Center, TextVAlign.Middle, bold: true);
+        canvas.DrawText(context.Label ?? "Volume", 0, c + s / 8, s, s / 7,
+            new PluginColor(180, 180, 180), s * 0.07f, TextHAlign.Center, TextVAlign.Middle);
+        return true;
+    }
+}
+```
+
+## In exclusive mode
+
+An [exclusive-mode](Advanced-Exclusive-Mode) provider draws the wheel through a
+default-implemented member:
+
+```csharp
+bool RenderWheel(IRenderCanvas canvas) => false;   // 1.32.0
+```
+
+Override it to draw. The canvas is square and cleared to black, the same as for
+`IWheelRenderer`. The host repaints the wheel when the provider enters and
+leaves. While the provider draws the wheel, it also repaints on every
+`EntriesChanged`. Returning `false` leaves the wheel to its page content. The
+member is independent of `Scope`: claim `RotaryTurn` / `RotaryPress` as well if
+the wheel's input should reach the provider too.
+
+## Compatibility
+
+`IWheelRenderer` and `IExclusiveModeProvider.RenderWheel` are new and optional.
+Plugins built against an older SDK load and behave unchanged. A host older than
+1.32.0 never calls either, and the wheel keeps its normal look there. A plugin
+that must look right on both keeps reporting `GetValue`, which gives the
+automatic arc on an old host. If it depends on the custom drawing, it checks
+[`SdkInfo.Version`](API-Reference#sdkinfo) at runtime.
+
+## Next steps
+
+- [Rendering](API-Rendering): every `IRenderCanvas` primitive.
+- [Commands](API-Commands#iadjustmentcommand): `IAdjustmentCommand` and `AdjustmentValue`.
+- [Exclusive Mode](Advanced-Exclusive-Mode): device takeovers.
