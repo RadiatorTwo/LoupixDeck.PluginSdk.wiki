@@ -81,8 +81,9 @@ fall back to searching the repository for versions.
 | `publishedAt` | ISO-8601 UTC timestamp of the release. |
 | `sdkVersion` | Copied from the package's `plugin.json`; decides which LoupixDeck versions are offered this release. Required. |
 | `releaseNotesUrl` | Release page, shown when the notes themselves cannot be loaded. |
-| `packages` | One entry per platform build: either a single `any`, or one or more of `windows`, `linux` and `macos`. Required, at least one. |
-| `packages[].platform` | `windows`, `linux`, `macos` or `any` — the suffix of the zip. |
+| `packages` | One entry per platform build: an `any` build, or one or more of `windows`, `linux` and `macos`, each optionally per CPU architecture (see [Architectures](#architectures)). Required, at least one. |
+| `packages[].platform` | `windows`, `linux`, `macos` or `any` — the suffix of the zip. An architecture-specific build appends it: `windows-arm64`. |
+| `packages[].architectures` | Optional. `x64` and/or `arm64`: the CPU architectures the package runs on. Missing means every architecture. |
 | `packages[].fileName` | `<id>-<version>-<platform>.zip`. |
 | `packages[].downloadUrl` | The release asset, `https://github.com/<repository>/releases/download/<tag>/<fileName>`. |
 | `packages[].sha256` | Lower-case hex SHA-256 of that asset. A download that does not match is refused. |
@@ -99,14 +100,14 @@ never browses your releases looking for them.
 
 | Asset | Content |
 |---|---|
-| `<id>-<version>-<platform>.zip` | `plugin.json` and the plugin files at the zip root. `<platform>` is `windows`, `linux`, `macos` or `any`. |
+| `<id>-<version>-<platform>.zip` | `plugin.json` and the plugin files at the zip root. `<platform>` is `windows`, `linux`, `macos` or `any`, or an architecture-specific `windows-arm64` (see [Architectures](#architectures)). One zip per package. |
 | `plugin.json` | The same manifest, as a separate file, so the entry can be filled in and checked without unpacking the zip. |
-| `SHA256SUMS` | `sha256sum` output covering the zip. Its hash becomes `packages[].sha256`, and the app verifies every download against it before unpacking. |
+| `SHA256SUMS` | `sha256sum` output covering the zips. Its hash becomes `packages[].sha256`, and the app verifies every download against it before unpacking. |
 
 Rules:
 
 - `version` in `plugin.json` must be plain `major.minor.patch` and match the tag (`v1.4.0` ↔ `"1.4.0"`).
-- Of the packages listed in the entry, the app takes the one for the running OS, else `any`.
+- Of the packages listed in the entry, the app takes the one for the running OS and CPU architecture (`windows-arm64`), else the one for the running OS, else `any` — skipping a package whose `architectures` leave out the running one.
 - A plugin that ships separate builds per OS lists each of them under `packages`.
 - `platform` in `plugin.json` picks the suffix: `Windows` → `windows`, `Linux` → `linux`, `macOS` → `macos`, `All` (or none) → `any`.
 - The release body is shown as the release notes before install and update, read on demand for that one version. When it cannot be read, the dialog links `releaseNotesUrl` instead and the install still proceeds.
@@ -143,6 +144,7 @@ only produces the files as a build artifact.
 |---|---|---|
 | `project` | `<repository name>.csproj` | The project file is named differently (case matters on the Linux runner). |
 | `dotnet-version` | `10.0.x` | The plugin needs another SDK to build. |
+| `runtimes` | empty | The plugin ships native code per CPU architecture. Runtime identifiers separated by spaces or commas, e.g. `win-x64 win-arm64`; see [Architectures](#architectures). |
 
 The package content is the build output minus `*.pdb`, `*.runtimeconfig.json`
 and `LoupixDeck.PluginSdk.dll`, plus `plugin.json`.
@@ -168,7 +170,8 @@ artifact as `store-entry.json`:
 Paste it as the `release` of your plugin's entry in
 [`plugin-store.json`](https://github.com/RadiatorTwo/LoupixDeck/blob/master/plugin-store.json)
 and open a pull request. If your plugin ships one package per OS (Windows, Linux,
-macOS), each run emits one — merge them into the same `packages` array.
+macOS), each run emits one — merge them into the same `packages` array. A run
+with `runtimes` emits all of its packages in one entry.
 
 There is no bot and no token: nothing in your repository can write to the
 LoupixDeck repository, so the pull request is yours to open.
@@ -185,6 +188,7 @@ changes:
 - `tag` is `v<version>`, and `fileName`, `downloadUrl` and `releaseNotesUrl` follow from the repository, tag and version;
 - the package downloads, and its SHA-256 matches the entry;
 - the `plugin.json` inside the package has the same `id`, `version` and `sdkVersion` as the entry;
+- the `architectures` in that `plugin.json` allow every architecture the entry offers the package on, so a package is never installed where it refuses to load;
 - the version is newer than the one already published for that plugin.
 
 Entries the pull request leaves untouched are not downloaded again.
@@ -196,7 +200,61 @@ A release is offered only when both hold:
 - `release.sdkVersion` has the host's major version **and is not newer** than the
   host's [`SdkInfo.Version`](API-Reference#sdkinfo). A plugin built against 1.22
   is not offered to a host on 1.21 — it could call members that host doesn't have.
-- `packages` contains a build for the running OS, or an `any` build.
+- `packages` contains a build for the running OS and CPU architecture, or an `any` build that allows it.
+
+## Architectures
+
+Windows and Linux run on x64 and ARM64. A plugin is loaded into the LoupixDeck
+process, so what counts is the architecture of that process: the native ARM64
+build of LoupixDeck cannot load an x64-only native library, while the x64 build
+running emulated on an ARM64 machine still takes x64 plugins.
+
+A purely managed plugin needs nothing: its `any` or `windows` package runs on
+every architecture. Only native code needs one of the two options below.
+
+**The plugin runs on one architecture only** — e.g. it loads a vendor DLL that
+only exists for x64. Add `architectures` to `plugin.json`:
+
+```json
+{
+  "id": "myplugin",
+  "platform": "Windows",
+  "architectures": [ "x64" ]
+}
+```
+
+The release workflow copies the list to the package entry. The store then hides
+the plugin on ARM64, and the loader refuses it there with a message instead of
+failing on the missing library.
+
+**The plugin ships native code per architecture** — set the `runtimes` input of
+the [release workflow](#release-workflow):
+
+```
+jobs:
+  release:
+    uses: RadiatorTwo/LoupixDeck.PluginSdk/.github/workflows/plugin-release.yml@master
+    with:
+      runtimes: win-x64 win-arm64
+```
+
+The plugin is built once per runtime identifier (`dotnet build -r <rid>`, not
+self-contained) and each build becomes its own package:
+
+| Runtime | Package | `platform` | `architectures` |
+|---|---|---|---|
+| `win-x64` | `<id>-<version>-windows.zip` | `windows` | `[ "x64" ]` |
+| `win-arm64` | `<id>-<version>-windows-arm64.zip` | `windows-arm64` | — |
+
+`linux-*` and `osx-*` work the same way. The `plugin.json` packed into each zip
+names its architecture. The x64 build keeps the plain platform name on purpose:
+LoupixDeck versions that predate architectures only know `windows`, `linux`,
+`macos` and `any`, ignore every other package and the `architectures` field,
+and so keep installing the x64 build as before.
+
+A plugin installed for the wrong architecture — typically after moving an x64
+install to the ARM64 build — stays in the plugin list as disabled, with the
+reason, and the store offers the matching build of the same version as an update.
 
 Both are read straight from the store entry, so the check costs no request.
 

@@ -30,6 +30,7 @@ One `plugin.json` per plugin folder, sitting next to the entry assembly:
 | `sdkVersion` | SDK contract version you compiled against (SemVer). The host enforces a **major-version match** — a host on SDK 2.x refuses a plugin built against 1.x. |
 | `entryAssembly` | File name of the DLL containing your `LoupixPlugin` subclass. Required. |
 | `platform` | One of `All`, `Windows`, `Linux`, `macOS`. Plugins targeting a platform the current host is not running on are skipped silently. Defaults to `All` if omitted. |
+| `architectures` | Optional. `x64` and/or `arm64` — the CPU architectures the plugin runs on, for plugins with architecture-specific native code. Missing means every architecture. On another architecture the plugin is listed as disabled with the reason. See [Architectures](Plugin-Store#architectures). |
 
 The host fails the plugin if `plugin.json` is missing, malformed, or lacks
 `id` / `entryAssembly`.

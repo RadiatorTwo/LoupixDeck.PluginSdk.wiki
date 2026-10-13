@@ -59,7 +59,8 @@ loupix pack [--project <dir>] [-o <dir>]
 
 Validates `plugin.json` with the rules the loader and the store apply (`id` and
 `entryAssembly` present, `id` a valid folder name, `version` as
-`major.minor.patch`, a known `platform`). It then builds in Release and writes
+`major.minor.patch`, a known `platform`, `architectures` listing only `x64` and
+`arm64`). It then builds in Release and writes
 the three release files to `dist/`:
 
 | File | Content |
