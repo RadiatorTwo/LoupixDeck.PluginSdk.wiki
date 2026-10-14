@@ -4,11 +4,11 @@ Release notes for `LoupixDeck.PluginSdk`. The version surfaced at runtime is
 [`SdkInfo.Version`](API-Reference#sdkinfo); the host enforces a major-version
 match against the value declared in `plugin.json` (`sdkVersion`).
 
-## Unreleased
+## 1.33.0
 
 Plugins are distributed through the in-app [Plugin Store](Plugin-Store) instead
-of being bundled with LoupixDeck. No public SDK surface changed; existing
-plugins load unchanged.
+of being bundled with LoupixDeck, and a plugin can ship one package per CPU
+architecture. No public SDK surface changed; existing plugins load unchanged.
 
 **Distribution**
 
@@ -21,6 +21,12 @@ plugins load unchanged.
 | [Compatibility](Plugin-Store#compatibility) | The store offers a release only when `release.sdkVersion` is not newer than the host's `SdkInfo.Version` and a package exists for the running OS. The loader keeps the major-version rule. |
 | [Architectures](Plugin-Store#architectures) | Optional `architectures` in `plugin.json` (`x64`, `arm64`) for plugins with architecture-specific native code; the loader disables such a plugin on another architecture, with the reason. `plugin-release.yml` copies the list to the package entry, and its new `runtimes` input builds one package per runtime identifier (`win-x64` → `windows` with `architectures: [x64]`, `win-arm64` → `windows-arm64`). The store picks the package for the running OS and architecture, then the OS, then `any`. Existing plugins and packages are unaffected, and older LoupixDeck versions keep installing the plain `windows`/`linux`/`macos`/`any` packages. |
 | [macOS packages](Plugin-Store#release-format) | `"platform": "macOS"` in `plugin.json` is accepted by the loader and by `plugin-release.yml`, which publishes it as `<id>-<version>-macos.zip`. The catalog accepts `macOS` in `platforms` and `macos` in `packages`; a Mac host installs its `macos` package, else `any`. Plugins declaring `Windows`, `Linux` or `All` are unaffected. |
+
+**Tooling**
+
+| Item | Purpose |
+| --- | --- |
+| [`loupix pack`](Plugin-Tool) | Also validates the optional `architectures` list in `plugin.json`: it must be an array naming only `x64` and `arm64`, the values `plugin-release.yml` and the host accept. |
 
 **Host behavior**
 
