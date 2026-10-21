@@ -33,6 +33,7 @@ public interface IPluginHost
     IReadOnlyList<string> GetButtonStates(string commandName);
     string?               GetActiveButtonState(string commandName);
     bool                  SetActiveButtonState(string commandName, string stateNameOrId);
+    void                  RefreshButtonStates(string commandName);
 
     FolderGridInfo FolderGrid { get; }
 }
@@ -58,6 +59,7 @@ public interface IPluginHost
 | `GetButtonStates(commandName)` | State names of the first [stateful button](#driving-a-stateful-button-from-outside) bound to `commandName`, in list order; empty when there is none. *(1.14.0)* |
 | `GetActiveButtonState(commandName)` | The active state's name for that button, or `null` when no such button exists. *(1.14.0)* |
 | `SetActiveButtonState(commandName, stateNameOrId)` | Sets the active state — by name (case-insensitive) or id — on **every** stateful button bound to `commandName`. Returns `true` when a button was updated. *(1.14.0)* |
+| `RefreshButtonStates(commandName)` | Asks the host to call [`IButtonStateCommand.GetButtonState`](Advanced-Command-States#a-state-per-button) for every button bound to `commandName` — each with its own parameters — and show the state it reports. Call it when the data behind the states changed; nothing is polled. Runs off the calling thread; safe from any thread. *(1.34.0)* |
 | `FolderGrid` | Key grid of the active device, as [`FolderGridInfo`](Advanced-Folders#foldergridinfo). Use this instead of the `FolderLayout` constants when a folder provider must address more than a handful of slots — three of the supported device models are 4×3, not 5×3. *(1.22.0)* |
 
 Keep the `IPluginHost` you received in `Initialize` for the plugin's lifetime —

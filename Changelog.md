@@ -4,6 +4,36 @@ Release notes for `LoupixDeck.PluginSdk`. The version surfaced at runtime is
 [`SdkInfo.Version`](API-Reference#sdkinfo); the host enforces a major-version
 match against the value declared in `plugin.json` (`sdkVersion`).
 
+## 1.34.0
+
+Per-button command states, and a plugin can ask for its requirements to be
+re-checked. All additive; existing plugins load unchanged.
+
+**New command contract**
+
+| Item | Purpose |
+| --- | --- |
+| [`IButtonStateCommand`](Advanced-Command-States#a-state-per-button) | `GetButtonState(ctx)` names the declared state one button shows, with that button's parameters — so two buttons of one command (two sources, two scenes) show different states. Asked on assignment, on editor close and on `RefreshButtonStates`; never polled. |
+
+**IPluginHost**
+
+| Item | Purpose |
+| --- | --- |
+| [`RefreshButtonStates(commandName)`](API-Host-Services) | Asks the host to call `GetButtonState` for every button of the command. Throws `MissingMethodException` on an older host. |
+| `RequestRequirementsRefresh()` | Asks the host to call `IPluginRequirements.GetRequirements` again because something the plugin reports there changed. Throws `MissingMethodException` on an older host. |
+
+**ButtonLayerDescriptor**
+
+| Item | Purpose |
+| --- | --- |
+| [`Text` placeholders](Advanced-Command-States#naming-the-button-in-the-caption) | `{ParameterName}` in a state layout's text layer is replaced with the button's parameter value when the layers are created. |
+
+**CommandContext**
+
+| Item | Purpose |
+| --- | --- |
+| `StateName` | Also set when the host asks `GetButtonState`. |
+
 ## 1.33.0
 
 A plugin can ship one package per CPU architecture. No public SDK surface
