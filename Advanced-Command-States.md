@@ -157,6 +157,80 @@ private void OnRecordingChanged(bool recording)
 is exactly what happens on a button a user built by hand before your command
 declared any. Treat that as "nothing to update", not as an error.
 
+## A state per button
+
+*Since SDK 1.34.0.*
+
+`SetActiveButtonState` addresses **every** button of a command at once, so it
+cannot tell *Toggle Source(Camera)* from *Toggle Source(Mic)*. Implement
+`IButtonStateCommand` and the host asks the command instead — per button, with
+that button's parameters:
+
+```csharp
+internal sealed class ToggleSourceCommand(SourceCache cache) : IButtonStateCommand
+{
+    public CommandDescriptor Descriptor { get; } = new()
+    {
+        CommandName       = "Obs.ToggleSource",
+        DisplayName       = "Toggle Source",
+        Group             = "OBS",
+        ParameterTemplate = "({SourceName})",
+        Parameters        = [new CommandParameter("SourceName", typeof(string))],
+        States =
+        [
+            new ButtonStateDescriptor { Name = "Hidden" },
+            new ButtonStateDescriptor { Name = "Shown" },
+        ],
+    };
+
+    public ButtonTargets SupportedTargets => ButtonTargets.All;
+
+    public Task Execute(CommandContext ctx) => cache.Toggle(ctx.Parameters[0]);
+
+    // Fast and synchronous: answer from data your event handlers keep current.
+    public string? GetButtonState(CommandContext ctx) =>
+        cache.TryGetVisible(ctx.Parameters[0], out bool shown) ? (shown ? "Shown" : "Hidden") : null;
+}
+```
+
+| Member | Purpose |
+| --- | --- |
+| `IButtonStateCommand.GetButtonState(ctx)` | The declared state name the button in `ctx` should show, or `null` to leave it. `ctx.Parameters` are that button's, `ctx.StateName` the state it shows now, `ctx.Target` `TouchButton` or `SimpleButton`. |
+| [`IPluginHost.RefreshButtonStates(commandName)`](API-Host-Services) | Asks the host to call `GetButtonState` for every button of the command — call it when your data changed. |
+
+Nothing is polled. The host asks only when a button may be wrong:
+
+- when the command's states are created on a button (assignment);
+- when the button editor closes — the editor switches the active state to show
+  the state being edited, and the live state may have moved on meanwhile;
+- when the plugin calls `RefreshButtonStates`. Call it once your data is first
+  available (after connecting) and on every change; the refresh covers the
+  touch pages of every workspace, so a workspace switched to later is right.
+
+Rules:
+
+- **Answer from a cache.** `GetButtonState` runs on any thread, once per bound
+  button. When a value is not cached yet, return `null`, load it in the
+  background and call `RefreshButtonStates` when it arrived.
+- **`null` means "unknown", not "off".** The button keeps the state it shows.
+- Only a command with declared states is asked; a stray implementation on a
+  stateless command is ignored.
+- An older host never calls `GetButtonState`; `RefreshButtonStates` throws
+  `MissingMethodException` there. Declare `"sdkVersion": "1.34"` or newer.
+
+### Naming the button in the caption
+
+A text layer in a state layout may contain `{ParameterName}`. The host replaces
+it with the button's value when it creates the layers, so a scene key starts
+with the scene's name:
+
+```csharp
+new ButtonLayerDescriptor { Kind = ButtonLayerKind.Text, Text = "{SceneName}" }
+```
+
+Resolved once — afterwards it is plain text the user can edit. A host older than
+1.34.0 shows the placeholder as written.
+
 ## Removing the command
 
 When the user clears or replaces the owning command, the host asks whether the
