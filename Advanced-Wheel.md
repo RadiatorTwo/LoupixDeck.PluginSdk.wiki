@@ -220,7 +220,8 @@ is pressed on its own, runs its own command sequence and has its own canvas, edi
 in the wheel's appearance editor, so every segment can show its own text, image or
 animation. Turning the
 wheel stays shared by all segments: the turn slots belong to the mode, not to a
-segment.
+segment. An all-segments surface adds layers drawn over the whole wheel, unclipped,
+each either behind the segments or over them.
 
 ```csharp
 public enum WheelSplitMode { None, Horizontal, Vertical, Diagonal, Cross }
@@ -244,7 +245,8 @@ A tap on a segment runs that segment's command with:
 A segment canvas covers the whole wheel screen. The host clips it to the segment
 when it draws, so a plugin image or text layer is rendered at its normal layer
 size and only the part inside the segment shows. `WheelSegment` is `null` for the
-turn commands, on an unsplit wheel and on every other control.
+turn commands, for live layers on the all-segments surface, on an unsplit wheel and on
+every other control.
 
 On a split wheel the mode's own press slot is ignored. The host resolves
 `IWheelRenderer` and `IWheelInputHandler` from the turn slots only. A renderer
