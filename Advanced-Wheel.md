@@ -216,8 +216,9 @@ others.
 ## Split wheel
 
 The user can split a wheel mode's screen into two or four segments. Each segment
-is pressed on its own, runs its own command sequence and has its own label and
-canvas, so every segment can show its own text, image or animation. Turning the
+is pressed on its own, runs its own command sequence and has its own canvas, edited
+in the wheel's appearance editor, so every segment can show its own text, image or
+animation. Turning the
 wheel stays shared by all segments: the turn slots belong to the mode, not to a
 segment.
 
