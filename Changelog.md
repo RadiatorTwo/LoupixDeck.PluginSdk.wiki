@@ -4,6 +4,24 @@ Release notes for `LoupixDeck.PluginSdk`. The version surfaced at runtime is
 [`SdkInfo.Version`](API-Reference#sdkinfo); the host enforces a major-version
 match against the value declared in `plugin.json` (`sdkVersion`).
 
+## 1.35.0
+
+A Loupedeck CT wheel mode can split its screen into pressable segments, and a
+command learns which segment it runs on. Additive; existing plugins load unchanged.
+
+**CommandContext**
+
+| Item | Purpose |
+| --- | --- |
+| [`WheelSegment`](API-Commands#commandcontext) | The segment of a split wheel the command is bound to, on press and on the live layer render path. `null` everywhere else. Throws `MissingMethodException` on an older host. |
+
+**New types**
+
+| Item | Purpose |
+| --- | --- |
+| [`WheelSplitMode`](Advanced-Wheel#split-wheel) | `None`, `Horizontal`, `Vertical`, `Diagonal`, `Cross`, with a fixed segment order per mode. |
+| [`WheelSegmentInfo`](Advanced-Wheel#split-wheel) | Split mode, segment index and segment count. |
+
 ## 1.34.0
 
 Per-button command states, and a plugin can ask for its requirements to be

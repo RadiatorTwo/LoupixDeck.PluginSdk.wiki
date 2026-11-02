@@ -7,7 +7,7 @@ value types the host and the plugin share. A plugin is a single .NET class
 library that references this SDK, ships as a folder under the host's plugin
 directory, and is loaded dynamically at startup.
 
-- **Current SDK version:** 1.34.0
+- **Current SDK version:** 1.35.0
 - **Target frameworks:** `net9.0` or `net10.0` (the package multi-targets both; the host runs on `net10.0`)
 - **Package:** `LoupixDeck.PluginSdk` (NuGet)
 - **License:** MIT

@@ -95,7 +95,7 @@ Then adjust the `.csproj` so the host can load the plugin:
 </PropertyGroup>
 
 <ItemGroup>
-  <PackageReference Include="LoupixDeck.PluginSdk" Version="1.34.0">
+  <PackageReference Include="LoupixDeck.PluginSdk" Version="1.35.0">
     <ExcludeAssets>runtime</ExcludeAssets>
   </PackageReference>
 </ItemGroup>
@@ -195,7 +195,7 @@ which DLL to load:
   "id": "hello",
   "name": "Hello Plugin",
   "version": "1.0.0",
-  "sdkVersion": "1.34",
+  "sdkVersion": "1.35",
   "entryAssembly": "MyPlugin.dll",
   "platform": "All"
 }

@@ -53,7 +53,8 @@ On every wheel repaint the host takes the first of these that produces a frame:
 1. An active [exclusive-mode](Advanced-Exclusive-Mode) provider's `RenderWheel`.
 2. The `IWheelRenderer` bound to the wheel. The left turn, right turn and press
    slots are checked in that order, the same order the adjustment value comes from.
-3. The user's wheel canvas.
+   On a [split wheel](#split-wheel) only the turn slots count.
+3. The segments of a [split wheel](#split-wheel), or the user's wheel canvas.
 4. The automatic layout.
 
 A renderer that returns `false` or throws falls through to the next step. The
@@ -212,6 +213,45 @@ To keep the wheel's press and gestures and react only to part of the screen,
 claim a touch on `Start` when it lands in your area, and return `false` for the
 others.
 
+## Split wheel
+
+The user can split a wheel mode's screen into two or four segments. Each segment
+is pressed on its own, runs its own command sequence and has its own label and
+canvas, so every segment can show its own text, image or animation. Turning the
+wheel stays shared by all segments: the turn slots belong to the mode, not to a
+segment.
+
+```csharp
+public enum WheelSplitMode { None, Horizontal, Vertical, Diagonal, Cross }
+
+public readonly record struct WheelSegmentInfo(WheelSplitMode Mode, int Index, int Count);
+```
+
+| Mode | Segments (`Index` order) |
+|---|---|
+| `Horizontal` | 0 top, 1 bottom |
+| `Vertical` | 0 left, 1 right |
+| `Diagonal` (an X) | 0 top, 1 right, 2 bottom, 3 left |
+| `Cross` (a +) | 0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right |
+
+A tap on a segment runs that segment's command with:
+
+- [`CommandContext.WheelSegment`](API-Commands#commandcontext) set to the segment,
+- `Target` = `ButtonTargets.RotaryEncoder` and `SourceIndex` = the wheel's rotary index, as for an unsplit press,
+- a `ButtonKey` of its own per segment. The live text and image layers on that segment's canvas get the same key and the same `WheelSegment`, so per-button state works as on a touch key.
+
+A segment canvas covers the whole wheel screen. The host clips it to the segment
+when it draws, so a plugin image or text layer is rendered at its normal layer
+size and only the part inside the segment shows. `WheelSegment` is `null` for the
+turn commands, on an unsplit wheel and on every other control.
+
+On a split wheel the mode's own press slot is ignored. The host resolves
+`IWheelRenderer` and `IWheelInputHandler` from the turn slots only. A renderer
+there still draws over the segments, and a handler there still gets the raw
+touches before the segment tap, with the same precedence as above.
+
+*Since SDK 1.35.0.*
+
 ## In exclusive mode
 
 An [exclusive-mode](Advanced-Exclusive-Mode) provider draws the wheel through a
@@ -251,6 +291,11 @@ look and its built-in tap, swipe and menu there. A plugin
 that must look right on both keeps reporting `GetValue`, which gives the
 automatic arc on an old host. If it depends on the custom drawing, it checks
 [`SdkInfo.Version`](API-Reference#sdkinfo) at runtime.
+
+`CommandContext.WheelSegment` does not exist on a host older than 1.35.0, and
+such a host has no split wheel. Reading the property there throws
+`MissingMethodException`, so a plugin that reads it declares `"sdkVersion": "1.35"`
+or newer.
 
 ## Next steps
 
