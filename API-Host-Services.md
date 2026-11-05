@@ -36,6 +36,7 @@ public interface IPluginHost
     void                  RefreshButtonStates(string commandName);
 
     void SetAvailable(bool available);
+    void RequestMenuRefresh();
 
     FolderGridInfo FolderGrid { get; }
 }
@@ -63,6 +64,7 @@ public interface IPluginHost
 | `SetActiveButtonState(commandName, stateNameOrId)` | Sets the active state — by name (case-insensitive) or id — on **every** stateful button bound to `commandName`. Returns `true` when a button was updated. *(1.14.0)* |
 | `RefreshButtonStates(commandName)` | Asks the host to call [`IButtonStateCommand.GetButtonState`](Advanced-Command-States#a-state-per-button) for every button bound to `commandName` — each with its own parameters — and show the state it reports. Call it when the data behind the states changed; nothing is polled. Runs off the calling thread; safe from any thread. *(1.34.0)* |
 | `SetAvailable(available)` | Tells the host whether the plugin can do its work right now — typically whether it is connected to the application it controls. While unavailable, every touch button bound to one of the plugin's commands is drawn dimmed with a "disconnected" symbol; it keeps its content and still executes. Available until the plugin says otherwise; the mark is cleared on unload. Safe from any thread, repeating the current value does nothing. See [Reporting that the plugin is unavailable](#reporting-that-the-plugin-is-unavailable). Throws `MissingMethodException` on an older host. *(1.36.0)* |
+| `RequestMenuRefresh()` | Asks the host to rebuild the menus it built from the plugin's [`IMenuContributor.GetMenuNodes`](Advanced-Menus#refreshing-the-menu), because what they list changed. The host calls `GetMenuNodes` again off the calling thread and keeps the user's selection in the command list. Calls in quick succession are merged into one rebuild. Safe from any thread. Throws `MissingMethodException` on an older host. *(1.36.0)* |
 | `FolderGrid` | Key grid of the active device, as [`FolderGridInfo`](Advanced-Folders#foldergridinfo). Use this instead of the `FolderLayout` constants when a folder provider must address more than a handful of slots — three of the supported device models are 4×3, not 5×3. *(1.22.0)* |
 
 Keep the `IPluginHost` you received in `Initialize` for the plugin's lifetime —

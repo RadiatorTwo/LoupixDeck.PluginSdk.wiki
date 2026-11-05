@@ -189,3 +189,36 @@ public sealed class ObsPlugin : LoupixPlugin, IMenuContributor
 
 The user opens the menu on a touch button → sees **OBS scenes ▸** → expands it
 → picks "Main" → the host persists `Obs.SwitchScene(Main)` to that button.
+
+## Refreshing the menu
+
+The host does not poll `GetMenuNodes`. The command list in "Apps and Commands"
+is built once and rebuilt when the command set or the configuration changes —
+not when the application behind your menu changes. When what your menu lists
+changes (the application connected, a scene was added or renamed), ask for a
+rebuild with [`IPluginHost.RequestMenuRefresh`](API-Host-Services#ipluginhost):
+
+```csharp
+_client.Connected     += () => RequestMenuRefresh();
+_client.ScenesChanged += () => RequestMenuRefresh();
+
+private void RequestMenuRefresh()
+{
+    try
+    {
+        _host.RequestMenuRefresh();
+    }
+    catch (MissingMethodException)
+    {
+        // Host older than SDK 1.36: the menu refreshes on a manual reload only.
+    }
+}
+```
+
+- Call it freely: the host merges calls in quick succession into one rebuild,
+  so a burst of change events costs one `GetMenuNodes` round.
+- The user's selection survives the rebuild — the selected group, the open
+  submenus and the selected entry, as long as it still exists.
+- Only a device that has the plugin enabled rebuilds its list.
+
+*Since SDK 1.36.0.*
