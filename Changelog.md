@@ -4,6 +4,17 @@ Release notes for `LoupixDeck.PluginSdk`. The version surfaced at runtime is
 [`SdkInfo.Version`](API-Reference#sdkinfo); the host enforces a major-version
 match against the value declared in `plugin.json` (`sdkVersion`).
 
+## 1.36.0
+
+A plugin can report that it cannot do its work right now, and the host marks its
+buttons. Additive; existing plugins load unchanged.
+
+**IPluginHost**
+
+| Item | Purpose |
+| --- | --- |
+| [`SetAvailable(available)`](API-Host-Services#reporting-that-the-plugin-is-unavailable) | While a plugin reports itself unavailable (e.g. disconnected), every touch button bound to one of its commands is drawn dimmed with a "disconnected" symbol. Throws `MissingMethodException` on an older host. |
+
 ## 1.35.0
 
 A Loupedeck CT wheel mode can split its screen into pressable segments, and a

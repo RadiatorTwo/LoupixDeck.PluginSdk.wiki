@@ -35,6 +35,8 @@ public interface IPluginHost
     bool                  SetActiveButtonState(string commandName, string stateNameOrId);
     void                  RefreshButtonStates(string commandName);
 
+    void SetAvailable(bool available);
+
     FolderGridInfo FolderGrid { get; }
 }
 ```
@@ -60,11 +62,48 @@ public interface IPluginHost
 | `GetActiveButtonState(commandName)` | The active state's name for that button, or `null` when no such button exists. *(1.14.0)* |
 | `SetActiveButtonState(commandName, stateNameOrId)` | Sets the active state — by name (case-insensitive) or id — on **every** stateful button bound to `commandName`. Returns `true` when a button was updated. *(1.14.0)* |
 | `RefreshButtonStates(commandName)` | Asks the host to call [`IButtonStateCommand.GetButtonState`](Advanced-Command-States#a-state-per-button) for every button bound to `commandName` — each with its own parameters — and show the state it reports. Call it when the data behind the states changed; nothing is polled. Runs off the calling thread; safe from any thread. *(1.34.0)* |
+| `SetAvailable(available)` | Tells the host whether the plugin can do its work right now — typically whether it is connected to the application it controls. While unavailable, every touch button bound to one of the plugin's commands is drawn dimmed with a "disconnected" symbol; it keeps its content and still executes. Available until the plugin says otherwise; the mark is cleared on unload. Safe from any thread, repeating the current value does nothing. See [Reporting that the plugin is unavailable](#reporting-that-the-plugin-is-unavailable). Throws `MissingMethodException` on an older host. *(1.36.0)* |
 | `FolderGrid` | Key grid of the active device, as [`FolderGridInfo`](Advanced-Folders#foldergridinfo). Use this instead of the `FolderLayout` constants when a folder provider must address more than a handful of slots — three of the supported device models are 4×3, not 5×3. *(1.22.0)* |
 
 Keep the `IPluginHost` you received in `Initialize` for the plugin's lifetime —
 do not try to access host services from a static field or before `Initialize`
 runs.
+
+### Reporting that the plugin is unavailable
+
+A plugin that talks to another application (OBS, a smart-home bridge, a game)
+should tell the user when that application is gone instead of leaving buttons
+that silently do nothing. Report the connection state with `SetAvailable`; the
+host dims every touch button bound to one of the plugin's commands and adds a
+"disconnected" symbol in the bottom-right corner.
+
+```csharp
+public override void Initialize(IPluginHost host)
+{
+    _host = host;
+    _client.ConnectionChanged += ReportAvailability;
+    ReportAvailability(false);   // not connected yet
+    _client.Connect();
+}
+
+private void ReportAvailability(bool connected)
+{
+    try
+    {
+        _host?.SetAvailable(connected);
+    }
+    catch (MissingMethodException)
+    {
+        // Host older than SDK 1.36: the buttons stay unmarked.
+    }
+}
+```
+
+- Calling it from `Initialize` is fine: the host applies the mark once the
+  plugin's commands are registered.
+- Only touch buttons are marked. The button editor shows the button unmarked.
+- The mark covers every command the plugin returns from `GetCommands`, including
+  plain actions without states.
 
 ### Flashing a value on the rotary's neighbour slot
 
