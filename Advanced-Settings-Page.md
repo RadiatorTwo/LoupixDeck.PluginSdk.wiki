@@ -56,7 +56,8 @@ public enum PluginSettingKind
     Password,  // string (masked editor)
     Number,    // JSON integer — read with Get<long>
     Toggle,    // bool
-    Heading    // display-only section header, no stored value
+    Heading,   // display-only section header, no stored value
+    Color      // string "#RRGGBB" (since 1.37)
 }
 ```
 
@@ -67,11 +68,19 @@ public enum PluginSettingKind
 | `Number` | Numeric editor (integer) | JSON integer | `Get<long>(key)` |
 | `Toggle` | On/off switch | `bool` | `Get<bool>(key)` |
 | `Heading` | Bold section label (display only) | – | – |
+| `Color` | Color picker | `string` `#RRGGBB`, empty when unset | `Get<string>(key)` |
 
 `Heading` is useful when you build a dynamic schema and want to group fields
 visually. The descriptor's `Label` is rendered as the heading, the optional
 `Description` as a subtitle. `Key` is ignored for storage but must be unique
 within the schema; `DefaultValue` is ignored.
+
+`Color` stores an opaque color as `#RRGGBB`; use `string.Empty` as `DefaultValue`
+for "no color set" and apply your own fallback. *Since SDK 1.37.0.* A host older
+than 1.37 does not know the kind and shows a plain text box, where the user types
+the value by hand — so parse leniently (with or without `#`, any case) and treat
+anything unparseable as unset. A plugin that must still build against an older
+SDK can declare the kind as `(PluginSettingKind)5`.
 
 ## PluginSettingAction
 

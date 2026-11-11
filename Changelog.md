@@ -4,6 +4,17 @@ Release notes for `LoupixDeck.PluginSdk`. The version surfaced at runtime is
 [`SdkInfo.Version`](API-Reference#sdkinfo); the host enforces a major-version
 match against the value declared in `plugin.json` (`sdkVersion`).
 
+## 1.37.0
+
+A plugin setting can ask for a color picker. Additive; existing plugins load
+unchanged.
+
+**PluginSettingKind**
+
+| Item | Purpose |
+| --- | --- |
+| [`Color`](Advanced-Settings-Page#pluginsettingkind) | Color picker, stored as a `#RRGGBB` string (empty when unset). An older host renders a text box instead. |
+
 ## 1.36.0
 
 A plugin can report that it cannot do its work right now, and the host marks its
