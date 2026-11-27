@@ -18,6 +18,7 @@ public interface IPluginHost
 
     void RequestButtonRefresh(string commandName);
     void ExecuteCommand(string command);
+    void ExecuteCommand(string name, IReadOnlyList<string> parameters);
     void OpenFolder(IFolderProvider provider);
 
     bool OpenBrowser(string url);
@@ -50,7 +51,8 @@ public interface IPluginHost
 | `CurrentLanguage` | The active UI language code, e.g. `"en"` or `"de"`. The user can switch it while the plugin runs, so read it when you need it. *(1.24.0)* |
 | `Tr(english)` | Translates text the plugin builds at runtime against its own [translation files](#translating-runtime-text). Falls back to the plugin's English file, the host catalog, and finally `english` itself, so it never returns blank. Safe from any thread. *(1.24.0)* |
 | `RequestButtonRefresh(commandName)` | Asks the host to re-render everything bound to `commandName`: every touch button, and since 1.25.0 every [dial indicator](API-Commands#iadjustmentcommand) on a side strip. Use after data backing an `IDisplayCommand` or an `IAdjustmentCommand` changes via push, so the user sees the new value immediately instead of at the next poll tick. |
-| `ExecuteCommand(command)` | Runs a command string through the host's command pipeline (`Plugin.Command(arg1,arg2)` syntax). Enables chaining across plugin boundaries — e.g. an action that triggers another plugin's command. |
+| `ExecuteCommand(command)` | Runs a command string through the host's command pipeline (`Plugin.Command(arg1,arg2)` syntax). Enables chaining across plugin boundaries — e.g. an action that triggers another plugin's command. The string has no quoting or escaping, so pass a value that comes from the user or another application through the overload below. |
+| `ExecuteCommand(name, parameters)` | Runs the command `name` with these parameter values. Nothing is parsed: each value reaches `CommandContext.Parameters` exactly, including `,`, `(`, `)`, `&&`, edge spaces and line breaks; `null` arrives as `""`. Throws `MissingMethodException` on an older host. *(1.38.0)* |
 | `OpenFolder(provider)` | Pushes a [folder navigation view](Advanced-Folders) onto the touch screen. The host calls `provider.OnEnter()` and starts rendering from `provider.BuildEntries()`. |
 | `OpenBrowser(url)` | Opens `url` in the user's default browser. Returns `true` when the launch was dispatched. The host abstracts OS specifics (Windows: shell-execute, Linux: `xdg-open`) so OAuth and similar flows don't need per-plugin platform branches. |
 | `OverlayTouchText(slot, text, duration)` | Temporarily paints `text` on the touch slot at `slot`, restoring the slot's normal content after `duration`. A later call on the same slot supersedes any pending restore — use it for transient feedback like a volume change or playback skip without dedicating a button. Fires and forgets; the host does the timing. |

@@ -78,10 +78,16 @@ new MenuNode
 > from its default. Name matching needs a LoupixDeck release that includes it
 > (see [Changelog](Changelog)).
 
-The command string has no quoting or escaping. A value containing `,`, `(`, `)`
-or `&&` splits the value, ends the parameter list or breaks the command chain.
-Encode structured data (e.g. JSON) on the plugin side — Base64 or a lookup key —
-and decode it in `Execute`.
+A host that ships SDK 1.38 stores the values of a menu node, a dial preset or a
+command migration as they are. Each value reaches `Execute` exactly, including
+`,`, `(`, `)`, `&&`, leading or trailing spaces and line breaks; no encoding is
+needed.
+
+> **Older hosts** build a command string without quoting or escaping. There a
+> value containing `,`, `(`, `)` or `&&` splits the value, ends the parameter
+> list or breaks the command chain, and edge spaces are trimmed. To support
+> those hosts, keep encoding structured data (e.g. JSON) on the plugin side —
+> Base64 or a lookup key — and decode it in `Execute`.
 
 An empty value keeps its position, so `Execute` sees `["", "turn_on"]` for
 `(,turn_on)`. Trailing empty values are dropped: guard `parameters.Length`

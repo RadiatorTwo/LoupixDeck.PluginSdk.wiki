@@ -4,6 +4,23 @@ Release notes for `LoupixDeck.PluginSdk`. The version surfaced at runtime is
 [`SdkInfo.Version`](API-Reference#sdkinfo); the host enforces a major-version
 match against the value declared in `plugin.json` (`sdkVersion`).
 
+## 1.38.0
+
+A plugin can run a command with exact parameter values. Additive; existing
+plugins load unchanged.
+
+**IPluginHost**
+
+| Item | Purpose |
+| --- | --- |
+| [`ExecuteCommand(name, parameters)`](API-Host-Services#ipluginhost) | Runs a command without the string syntax, so values keep commas, parentheses, `&&`, edge spaces and line breaks. Throws `MissingMethodException` on an older host. |
+
+**Host behavior** (LoupixDeck release that ships 1.38)
+
+| Item | Purpose |
+| --- | --- |
+| [Menu, preset and migration values](Advanced-Menus#menunode) | Stored and delivered exactly; the Base64 or lookup-key workaround is only needed for older hosts. |
+
 ## 1.37.0
 
 A plugin setting can ask for a color picker. Additive; existing plugins load
