@@ -4,6 +4,23 @@ Release notes for `LoupixDeck.PluginSdk`. The version surfaced at runtime is
 [`SdkInfo.Version`](API-Reference#sdkinfo); the host enforces a major-version
 match against the value declared in `plugin.json` (`sdkVersion`).
 
+## 1.39.0
+
+A plugin can play a haptic effect on the device. Additive; existing plugins load
+unchanged.
+
+**IPluginHost**
+
+| Item | Purpose |
+| --- | --- |
+| [`Vibrate(pattern)`](API-Host-Services#haptic-feedback) | Plays a haptic effect on the pressed button's device, or on the enabling device from a plugin thread. Returns `false` without a haptic motor. Throws `MissingMethodException` on an older host. |
+
+**New types**
+
+| Item | Purpose |
+| --- | --- |
+| [`HapticPattern`](API-Host-Services#haptic-feedback) | Ten named effects (clicks, buzz, alerts, ramps); the host maps them to the motor's effect ids. |
+
 ## 1.38.0
 
 A plugin can run a command with exact parameter values. Additive; existing

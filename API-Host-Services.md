@@ -39,6 +39,8 @@ public interface IPluginHost
     void SetAvailable(bool available);
     void RequestMenuRefresh();
 
+    bool Vibrate(HapticPattern pattern);
+
     FolderGridInfo FolderGrid { get; }
 }
 ```
@@ -67,6 +69,7 @@ public interface IPluginHost
 | `RefreshButtonStates(commandName)` | Asks the host to call [`IButtonStateCommand.GetButtonState`](Advanced-Command-States#a-state-per-button) for every button bound to `commandName` — each with its own parameters — and show the state it reports. Call it when the data behind the states changed; nothing is polled. Runs off the calling thread; safe from any thread. *(1.34.0)* |
 | `SetAvailable(available)` | Tells the host whether the plugin can do its work right now — typically whether it is connected to the application it controls. While unavailable, every touch button bound to one of the plugin's commands is drawn dimmed with a "disconnected" symbol; it keeps its content and still executes. Available until the plugin says otherwise; the mark is cleared on unload. Safe from any thread, repeating the current value does nothing. See [Reporting that the plugin is unavailable](#reporting-that-the-plugin-is-unavailable). Throws `MissingMethodException` on an older host. *(1.36.0)* |
 | `RequestMenuRefresh()` | Asks the host to rebuild the menus it built from the plugin's [`IMenuContributor.GetMenuNodes`](Advanced-Menus#refreshing-the-menu), because what they list changed. The host calls `GetMenuNodes` again off the calling thread and keeps the user's selection in the command list. Calls in quick succession are merged into one rebuild. Safe from any thread. Throws `MissingMethodException` on an older host. *(1.36.0)* |
+| `Vibrate(pattern)` | Plays a [`HapticPattern`](#haptic-feedback) on the device's haptic motor. During a button-triggered command the device the button is on vibrates; a call from the plugin's own thread vibrates the device that enabled the plugin. Returns `false` when that device has no motor or no device is connected. Does not block; safe from any thread. Throws `MissingMethodException` on an older host. *(1.39.0)* |
 | `FolderGrid` | Key grid of the active device, as [`FolderGridInfo`](Advanced-Folders#foldergridinfo). Use this instead of the `FolderLayout` constants when a folder provider must address more than a handful of slots — three of the supported device models are 4×3, not 5×3. *(1.22.0)* |
 
 Keep the `IPluginHost` you received in `Initialize` for the plugin's lifetime —
@@ -130,6 +133,48 @@ public Task Execute(CommandContext ctx)
     return Task.CompletedTask;
 }
 ```
+
+### Haptic feedback
+
+`Vibrate` lets the user feel which action ran, for example when a long press does
+something else than a tap and the finger covers the button:
+
+```csharp
+// The stopwatch's reset command, which the user puts on a long press.
+public Task Execute(CommandContext ctx)
+{
+    ResetStopwatch();
+    ctx.Host.Vibrate(HapticPattern.DoubleClick);
+    return Task.CompletedTask;
+}
+```
+
+| `HapticPattern` | Effect |
+|---|---|
+| `Click` | One strong click. Good default to confirm an action. |
+| `SoftClick` | One soft click, for frequent or minor feedback. |
+| `SharpClick` | One short, sharp click. |
+| `DoubleClick` | Two quick clicks. |
+| `TripleClick` | Three quick clicks. |
+| `Buzz` | A short, strong buzz. |
+| `Alert` | An alert of about 750 ms, e.g. a timer that runs out. |
+| `LongAlert` | An alert of about one second. |
+| `RampUp` | A vibration that grows stronger. |
+| `RampDown` | A vibration that fades out. |
+
+A few rules:
+
+- The host maps each value to an effect of the device's motor; a plugin never
+  sends raw effect ids.
+- The host's own touch vibration still plays on touch start, independently of
+  this call. When the user lifts the finger from a touch button with vibration
+  enabled, the host stops a running effect, so a long `Alert` started during a
+  press can be cut short.
+- The call ignores the user's vibration settings for touches. Offer a plugin
+  setting if users may want to turn your feedback off.
+- For an alarm, call `Vibrate` several times with a pause between the calls.
+- Check `Vibrate`'s result instead of the device model: `false` means the device
+  cannot vibrate.
 
 ### Translating runtime text
 

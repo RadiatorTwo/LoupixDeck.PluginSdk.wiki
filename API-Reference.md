@@ -27,6 +27,7 @@ interfaces, and a few value types. Everything lives in the
 | `IPluginLogger` | [Host Services](API-Host-Services#ipluginlogger) | Scoped log sink. |
 | `IPluginSettings` | [Host Services](API-Host-Services#ipluginsettings) | Per-plugin JSON-backed key/value store. |
 | `DeviceInfo` | [Host Services](API-Host-Services#deviceinfo) | Read-only description of the active device. |
+| `HapticPattern` | [Host Services](API-Host-Services#haptic-feedback) | Haptic effect for `IPluginHost.Vibrate` (1.39.0). |
 
 ## Optional capabilities
 
@@ -87,7 +88,7 @@ interfaces, and a few value types. Everything lives in the
 ```csharp
 public static class SdkInfo
 {
-    public static readonly Version Version = new(1, 23, 0);
+    public static readonly Version Version = new(1, 39, 0);
 }
 ```
 
