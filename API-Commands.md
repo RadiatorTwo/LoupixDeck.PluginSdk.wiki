@@ -489,6 +489,7 @@ public sealed class CommandParameter(string name, Type parameterType)
     public string  Name          { get; }
     public Type    ParameterType { get; }
     public string? DefaultValue  { get; init; }
+    public bool    IsForm        { get; init; }
 }
 ```
 
@@ -502,6 +503,7 @@ public sealed class CommandParameter(string name, Type parameterType)
 | `ParameterTemplate` | Placeholder rendered in the command builder, e.g. `({SceneName})`. Null when the command takes no parameters. |
 | `Parameters` | Positional parameter definitions in declaration order. Used by the command builder for editors/validation. |
 | `CommandParameter.DefaultValue` | Optional command-defined starting value, pre-filled by the host when the command is inserted into a sequence. Give adjustment commands (a volume or brightness step) a sensible default here instead of leaving the field blank. Null means no default. *(1.17.0)* |
+| `CommandParameter.IsForm` | The parameter is a [form](Advanced-Parameter-Forms) whose fields the command describes through `IParameterFormCommand`. Its value is a JSON object of field values. *(1.39.0)* |
 | `States` | The [button states this command declares](Advanced-Command-States), in order. Non-empty makes the host create exactly these states on any button the command is assigned to, lock state management in the editor and report the rendered state through `CommandContext.StateName`. Empty (the default) leaves states to the user. *(1.21.0)* |
 | `ButtonLayout` | Which layers the host creates when the command is put on a touch button — [see below](#buttonlayout). Null (the default) keeps the host's standard icon-and-caption look. *(1.27.0)* |
 | `HiddenFromMenu` | When `true` the command is not listed as a plain leaf; it surfaces only through dynamic submenus built by [`IMenuContributor`](Advanced-Menus) (e.g. one entry per OBS scene). The command stays fully registered and executable. |

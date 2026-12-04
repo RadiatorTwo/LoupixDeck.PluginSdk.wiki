@@ -38,6 +38,7 @@ interfaces, and a few value types. Everything lives in the
 | `IAdjustmentCommand` | [Commands](API-Commands#iadjustmentcommand) | A rotary-encoder value adjustment (turn = `ApplyAdjustment`, press = `ApplyReset`, dial indicator = `GetValue`). |
 | `AdjustmentValue` | [Commands](API-Commands#iadjustmentcommand) | An adjustment's current value: `Normalized` (0–1) plus short `Text`. Domain-free by design (1.25.0). Optional `Detail` text (1.29.0). |
 | `IValueDisplayCommand` | [Commands](API-Commands#ivaluedisplaycommand) | A command that reports a value the touch button's own indicator and text layers draw (1.29.0). |
+| `IParameterFormCommand` / `ParameterForm` / `FormField` | [Parameter forms](Advanced-Parameter-Forms) | A parameter whose fields the command describes at runtime; the host draws them and stores the values as JSON (1.39.0). |
 | `IButtonStateCommand` | [Command States](Advanced-Command-States#a-state-per-button) | A command with declared states that tells the host, per button, which one to show (1.34.0). |
 | `ButtonLayoutDescriptor` / `ButtonLayerDescriptor` | [Commands](API-Commands#buttonlayout) | The layers a command creates on a touch button (1.27.0); `Indicator` layers, `ButtonTextSource` and `BackgroundColor` (1.29.0). |
 | `CommandMigration` | [Command migrations](Advanced-Command-Migrations) | A rewrite rule moving an old rotary triad onto the command that replaced it, applied once per config (1.25.0). |

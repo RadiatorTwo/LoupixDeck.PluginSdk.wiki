@@ -6,8 +6,9 @@ match against the value declared in `plugin.json` (`sdkVersion`).
 
 ## 1.39.0
 
-A plugin can send keyboard and mouse input through the host's input path.
-Additive; existing plugins load unchanged.
+A plugin can send keyboard and mouse input through the host's input path, and
+describe a parameter's fields at runtime as a form. Additive; existing plugins
+load unchanged.
 
 **IPluginHost**
 
@@ -20,6 +21,16 @@ Additive; existing plugins load unchanged.
 | Item | Purpose |
 | --- | --- |
 | [`IPluginInput`](API-Host-Services#keyboard-and-mouse-input) | `SendKeyCombination`, `SendText`, `KeyDown`, `KeyUp` and `Scroll`; each returns `false` when the backend is not available or a key is unknown. |
+| [`IParameterFormCommand`](Advanced-Parameter-Forms) | `GetForm` and `FormValueChanged` describe the fields of a form parameter while the user edits the command. |
+| [`ParameterForm` / `FormField` / `FormFieldKind` / `FormChoice`](Advanced-Parameter-Forms#the-form) | The fields: text, numbers, choices, checkbox, slider, key, file and folder. |
+| [`ParameterFormRequest`](Advanced-Parameter-Forms#the-request) | The command's parameters and the form's current values. |
+| [`ParameterFormValues`](Advanced-Parameter-Forms#declaring-a-form) | `Parse` and `Format` for the parameter's JSON value. |
+
+**CommandParameter**
+
+| Item | Purpose |
+| --- | --- |
+| [`IsForm`](Advanced-Parameter-Forms) | The parameter is a form the command describes. An older host shows its JSON in a text box. |
 
 ## 1.38.0
 

@@ -16,6 +16,7 @@
 - [Dial presets](Advanced-Dial-Presets)
 - [Folder navigation](Advanced-Folders)
 - [Command states](Advanced-Command-States)
+- [Parameter forms](Advanced-Parameter-Forms)
 - [Side strips](Advanced-Side-Strips)
 - [Wheel](Advanced-Wheel)
 - [Command migrations](Advanced-Command-Migrations)
