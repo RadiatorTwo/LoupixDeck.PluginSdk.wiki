@@ -84,6 +84,8 @@ interfaces, and a few value types. Everything lives in the
 | `PluginSettingDescriptor` | [Settings Page](Advanced-Settings-Page#pluginsettingdescriptor) | One editable setting. |
 | `PluginSettingKind` | [Settings Page](Advanced-Settings-Page#pluginsettingkind) | Editor kind enum. |
 | `PluginSettingAction` | [Settings Page](Advanced-Settings-Page#pluginsettingaction) | Action button on the settings form. |
+| `PluginFilePick` | [Settings Page](Advanced-Settings-Page#picking-a-file) | The open-file dialog a button shows before it runs. |
+| `PluginSettingStatus` | [Settings Page](Advanced-Settings-Page#cards-for-things-the-plugin-manages) | Status marker of a heading's card. |
 
 ## SdkInfo
 

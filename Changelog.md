@@ -6,15 +6,17 @@ match against the value declared in `plugin.json` (`sdkVersion`).
 
 ## 1.39.0
 
-A plugin can send keyboard and mouse input through the host's input path, and
-describe a parameter's fields at runtime as a form. Additive; existing plugins
-load unchanged.
+A plugin can send keyboard and mouse input through the host's input path,
+describe a parameter's fields at runtime as a form, and give the things it
+manages their own cards on the settings page, with buttons that pick a file or
+ask first. Additive; existing plugins load unchanged.
 
 **IPluginHost**
 
 | Item | Purpose |
 | --- | --- |
 | [`Input`](API-Host-Services#keyboard-and-mouse-input) | Keyboard and mouse output through the backend macros use. Throws `MissingMethodException` on an older host. |
+| [`RequestSettingsRefresh()`](Advanced-Settings-Page#keeping-the-page-current) | Rebuilds the plugin's open settings page; bursts are merged. Throws `MissingMethodException` on an older host. |
 
 **New types**
 
@@ -25,6 +27,22 @@ load unchanged.
 | [`ParameterForm` / `FormField` / `FormFieldKind` / `FormChoice`](Advanced-Parameter-Forms#the-form) | The fields: text, numbers, choices, checkbox, slider, key, file and folder. |
 | [`ParameterFormRequest`](Advanced-Parameter-Forms#the-request) | The command's parameters and the form's current values. |
 | [`ParameterFormValues`](Advanced-Parameter-Forms#declaring-a-form) | `Parse` and `Format` for the parameter's JSON value. |
+| [`PluginFilePick`](Advanced-Settings-Page#picking-a-file) | Title, filter name and extensions of the open-file dialog a settings button shows. |
+| [`PluginSettingStatus`](Advanced-Settings-Page#cards-for-things-the-plugin-manages) | `None`, `Ok`, `Warning`, `Error`: the marker of a heading's card. |
+
+**PluginSettingAction**
+
+| Item | Purpose |
+| --- | --- |
+| [`Section`](Advanced-Settings-Page#cards-for-things-the-plugin-manages) | Shows the button in a heading's card instead of with the others. |
+| [`PickFile` / `InvokeWithFile`](Advanced-Settings-Page#picking-a-file) | Shows an open-file dialog first and runs with the chosen path. An older host calls `Invoke`. |
+| [`Confirm`](Advanced-Settings-Page#pluginsettingaction) | Asks a yes/no question before the button runs. |
+
+**PluginSettingDescriptor**
+
+| Item | Purpose |
+| --- | --- |
+| [`Status`](Advanced-Settings-Page#cards-for-things-the-plugin-manages) | Marker in a heading card's title line. |
 
 **CommandParameter**
 
