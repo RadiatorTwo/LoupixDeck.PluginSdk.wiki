@@ -41,6 +41,8 @@ public interface IPluginHost
 
     bool Vibrate(HapticPattern pattern);
 
+    IPluginInput Input { get; }
+
     FolderGridInfo FolderGrid { get; }
 }
 ```
@@ -70,6 +72,7 @@ public interface IPluginHost
 | `SetAvailable(available)` | Tells the host whether the plugin can do its work right now — typically whether it is connected to the application it controls. While unavailable, every touch button bound to one of the plugin's commands is drawn dimmed with a "disconnected" symbol; it keeps its content and still executes. Available until the plugin says otherwise; the mark is cleared on unload. Safe from any thread, repeating the current value does nothing. See [Reporting that the plugin is unavailable](#reporting-that-the-plugin-is-unavailable). Throws `MissingMethodException` on an older host. *(1.36.0)* |
 | `RequestMenuRefresh()` | Asks the host to rebuild the menus it built from the plugin's [`IMenuContributor.GetMenuNodes`](Advanced-Menus#refreshing-the-menu), because what they list changed. The host calls `GetMenuNodes` again off the calling thread and keeps the user's selection in the command list. Calls in quick succession are merged into one rebuild. Safe from any thread. Throws `MissingMethodException` on an older host. *(1.36.0)* |
 | `Vibrate(pattern)` | Plays a [`HapticPattern`](#haptic-feedback) on the device's haptic motor. During a button-triggered command the device the button is on vibrates; a call from the plugin's own thread vibrates the device that enabled the plugin. Returns `false` when that device has no motor or no device is connected. Does not block; safe from any thread. Throws `MissingMethodException` on an older host. *(1.38.0)* |
+| `Input` | Keyboard and mouse output through the host's input path, the same backend macros use. See [Keyboard and mouse input](#keyboard-and-mouse-input). Reading it throws `MissingMethodException` on an older host. *(1.39.0)* |
 | `FolderGrid` | Key grid of the active device, as [`FolderGridInfo`](Advanced-Folders#foldergridinfo). Use this instead of the `FolderLayout` constants when a folder provider must address more than a handful of slots — three of the supported device models are 4×3, not 5×3. *(1.22.0)* |
 
 Keep the `IPluginHost` you received in `Initialize` for the plugin's lifetime —
@@ -175,6 +178,41 @@ A few rules:
 - For an alarm, call `Vibrate` several times with a pause between the calls.
 - Check `Vibrate`'s result instead of the device model: `false` means the device
   cannot vibrate.
+
+### Keyboard and mouse input
+
+`Input` sends keys, text and wheel turns to the focused application through the
+host's own input path: uinput on Linux, SendInput or the Interception driver on
+Windows (whichever the user chose for macros), Quartz events on macOS. The plugin
+needs no platform code and no permissions of its own.
+
+```csharp
+public Task Execute(CommandContext ctx)
+{
+    if (!ctx.Host.Input.SendKeyCombination("Ctrl+Shift+T"))
+        ctx.Host.Logger.Warn("Keyboard input is not available.");
+    return Task.CompletedTask;
+}
+```
+
+| `IPluginInput` member | Effect |
+|---|---|
+| `SendKeyCombination(combination)` | Presses the keys in order and releases them in reverse order. Separate keys with `+`; the plus key itself is `"Ctrl++"`. |
+| `SendText(text)` | Types the text character by character. |
+| `KeyDown(key)` / `KeyUp(key)` | Holds a key until the matching `KeyUp`. |
+| `Scroll(clicks, horizontal = false)` | Turns the wheel by `clicks` detents; positive is up. The host has no horizontal wheel yet, so `horizontal: true` returns `false`. |
+
+A few rules:
+
+- Key names are the ones macros use: `Ctrl`, `Shift`, `Alt`, `AltGr`, `Win`,
+  `Enter`, `Esc`, `Tab`, `F1`…`F12`, `Up`, `PageDown`, letters, digits, and single
+  characters such as `ü` or `#`, which the host resolves against the active
+  keyboard layout. Case does not matter.
+- Every member returns `false` when the backend is not set up (for example uinput
+  on Linux without the udev rule) or a key name is unknown. Nothing is sent then.
+- Calls do not block and are safe from any thread. During a button-triggered
+  command the pressed button's device decides the backend; from the plugin's own
+  thread the device that enabled the plugin does.
 
 ### Translating runtime text
 

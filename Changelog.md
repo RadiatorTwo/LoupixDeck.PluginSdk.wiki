@@ -4,6 +4,23 @@ Release notes for `LoupixDeck.PluginSdk`. The version surfaced at runtime is
 [`SdkInfo.Version`](API-Reference#sdkinfo); the host enforces a major-version
 match against the value declared in `plugin.json` (`sdkVersion`).
 
+## 1.39.0
+
+A plugin can send keyboard and mouse input through the host's input path.
+Additive; existing plugins load unchanged.
+
+**IPluginHost**
+
+| Item | Purpose |
+| --- | --- |
+| [`Input`](API-Host-Services#keyboard-and-mouse-input) | Keyboard and mouse output through the backend macros use. Throws `MissingMethodException` on an older host. |
+
+**New types**
+
+| Item | Purpose |
+| --- | --- |
+| [`IPluginInput`](API-Host-Services#keyboard-and-mouse-input) | `SendKeyCombination`, `SendText`, `KeyDown`, `KeyUp` and `Scroll`; each returns `false` when the backend is not available or a key is unknown. |
+
 ## 1.38.0
 
 A plugin can run a command with exact parameter values and play a haptic effect
