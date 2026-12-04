@@ -9,7 +9,7 @@ match against the value declared in `plugin.json` (`sdkVersion`).
 A plugin can send keyboard and mouse input through the host's input path,
 describe a parameter's fields at runtime as a form, and give the things it
 manages their own cards on the settings page, with buttons that pick a file or
-ask first. Additive; existing plugins load unchanged.
+ask first. `DrawImage` draws SVG. Additive; existing plugins load unchanged.
 
 **IPluginHost**
 
@@ -49,6 +49,12 @@ ask first. Additive; existing plugins load unchanged.
 | Item | Purpose |
 | --- | --- |
 | [`IsForm`](Advanced-Parameter-Forms) | The parameter is a form the command describes. An older host shows its JSON in a text box. |
+
+**IRenderCanvas**
+
+| Item | Purpose |
+| --- | --- |
+| [`DrawImage`](API-Rendering#images) | Also draws SVG documents. An older host draws nothing for them, so check `SdkInfo.Version` first. |
 
 ## 1.38.0
 

@@ -135,6 +135,10 @@ format) and blits it **aspect-fit** into the box. This is the escape hatch for
 fully custom, plugin-rasterized content. The opacity/tint overload multiplies an
 alpha (0–255) and an optional tint over the image.
 
+Since 1.39.0 the bytes can also be an SVG document. The host renders it with its
+longest edge at 512 pixels, then fits it like any other image. A host before
+1.39.0 draws nothing for SVG, so check `SdkInfo.Version` and pass a PNG there.
+
 > **Decode caching.** Repeated calls with the **same `byte[]` instance** reuse a
 > cached decode, so a plugin holding a static image does not pay the decode cost
 > on every frame. Keep your image bytes in a field and pass that same array each
